@@ -1,0 +1,50 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+.cache/
+
+.env*
+!.env.example
+
+test-results/
+test-uploads/
+
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tsbuildinfo
+*.corrupt.bak
+
+.DS_Store
+Thumbs.db
+
+# Cleanup artifacts
+*.mjs.archived
+*-verification.log
+*-audit.txt
+*-output.txt
+*-results.txt
+*-inventory.txt
+*.bundle
+
+# Diagnostic artifacts
+diag-*.png
+*.err
+*.pid
+
+# Test result directories
+test-results-*/
+*-test-results/
+
+# IDE state
+workspace/
+
+# Temporary files
+*.tmp
+*.temp
+~*

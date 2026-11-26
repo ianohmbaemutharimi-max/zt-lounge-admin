@@ -1,0 +1,3 @@
+-- Add opening_hours column to business_settings for CMS-managed opening hours
+-- This consolidates business info into the singleton business_settings table
+--\n-- RECONCILED to canonical schema for unified business configuration\n\nALTER TABLE business_settings\nADD COLUMN opening_hours JSONB DEFAULT NULL;\n\n-- Add comment documenting the field\nCOMMENT ON COLUMN business_settings.opening_hours IS 'JSONB object containing opening hours by day, e.g., {\"monday\": \"9-5\", \"tuesday\": \"9-5\", ...}';
