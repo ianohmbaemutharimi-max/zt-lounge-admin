@@ -113,14 +113,18 @@ export const GET = async (req: NextRequest, context: { params: Promise<{ resourc
            }
          }
 
-        // Ownership boundary: notifications list is scoped to authenticated admin.
-        // The generic [resource] API must never return another admin's notification rows,
-        // so the list query is constrained to profile_id = auth.profile.id server-side.
-        // (There is no RLS policy on the notifications table, so this predicate is the
-        // authoritative read-scoping — no client-side filtering relies on it.)
-        if (resource === "notifications") {
-          filters["profile_id"] = auth.profile.id;
-        }
+        
+
+
+       // Ownership boundary: notifications list is scoped to authenticated admin.
+       // The generic [resource] API must never return another admin's notification rows,
+       // so the list query is constrained to profile_id = auth.profile.id server-side.
+       // This is applied unconditionally — even when no query parameters are supplied.
+       // (There is no RLS policy on the notifications table, so this predicate is the
+       // authoritative read-scoping — no client-side filtering relies on it.)
+       if (resource === "notifications") {
+         filters["profile_id"] = auth.profile.id;
+       }
 
        }
 
@@ -206,6 +210,13 @@ export const POST = async (req: NextRequest, context: { params: Promise<{ resour
 
       if (!validateResource(resource)) {
         return notFoundError("Resource not found");
+      }
+
+      // Derive profile_id server-side for notifications — prevent client spoofing.
+      // The WRITABLE_FIELDS allowlist in repository.ts no longer includes profile_id
+      // for notifications, so it must be set here by the authenticated route handler.
+      if (resource === "notifications" && auth.profile?.id) {
+        body.profile_id = auth.profile.id;
       }
 
       if (isDedicatedRouteOnlyResource(resource)) {

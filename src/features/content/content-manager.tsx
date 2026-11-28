@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/supabase/client";
+import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -31,26 +31,26 @@ export function ContentManager({ title, subtitle }: { title: string; subtitle: s
   const { data: items, isLoading } = useQuery({
     queryKey: ["content", activeTab],
     queryFn: async () => {
-      const { data, error } = await supabase.from(activeTab).select("*").order("display_order", { ascending: true });
+      const { data, error } = await getSupabaseBrowser().from(activeTab).select("*").order("display_order", { ascending: true });
       if (error) throw error;
       return data;
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, updates }: { id: string; updates: any }) => supabase.from(activeTab).update(updates).eq("id", id),
+    mutationFn: async ({ id, updates }: { id: string; updates: any }) => getSupabaseBrowser().from(activeTab).update(updates).eq("id", id),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["content", activeTab] }); setEditingId(null); toast.success("Content updated"); },
     onError: () => toast.error("Update failed"),
   });
 
   const createMutation = useMutation({
-    mutationFn: async (newItem: any) => supabase.from(activeTab).insert(newItem),
+    mutationFn: async (newItem: any) => getSupabaseBrowser().from(activeTab).insert(newItem),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["content", activeTab] }); setIsCreating(false); toast.success("Content created"); },
     onError: () => toast.error("Create failed"),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => supabase.from(activeTab).delete().eq("id", id),
+    mutationFn: async (id: string) => getSupabaseBrowser().from(activeTab).delete().eq("id", id),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["content", activeTab] }); toast.success("Content deleted"); },
     onError: () => toast.error("Delete failed"),
   });

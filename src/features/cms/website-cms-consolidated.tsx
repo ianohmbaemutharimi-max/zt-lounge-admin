@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/supabase/client";
+import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,7 +33,7 @@ export function WebsiteCms() {
   const { data: items, isLoading } = useQuery({
     queryKey: ["content", activeTab],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await getSupabaseBrowser()
         .from(activeTab)
         .select("*")
         .order("display_order", { ascending: true });
@@ -44,7 +44,7 @@ export function WebsiteCms() {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: any }) =>
-      supabase.from(activeTab).update(updates).eq("id", id),
+      getSupabaseBrowser().from(activeTab).update(updates).eq("id", id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["content", activeTab] });
       setEditingId(null);
@@ -54,7 +54,7 @@ export function WebsiteCms() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (newItem: any) => supabase.from(activeTab).insert(newItem),
+    mutationFn: async (newItem: any) => getSupabaseBrowser().from(activeTab).insert(newItem),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["content", activeTab] });
       setIsCreating(false);
@@ -64,7 +64,7 @@ export function WebsiteCms() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => supabase.from(activeTab).delete().eq("id", id),
+    mutationFn: async (id: string) => getSupabaseBrowser().from(activeTab).delete().eq("id", id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["content", activeTab] });
       toast.success("Content deleted");

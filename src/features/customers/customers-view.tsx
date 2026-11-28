@@ -8,17 +8,19 @@ import { z } from "zod";
 import { Plus, Eye, Pencil, Mail, Phone, RefreshCw, Power, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { PageHeader, Button, Badge, Spinner, Modal, Field, Input, Textarea } from "@/components/ui";
+import { PageHeader, Button, Badge, Spinner, Modal, Field, Input, Textarea, Select } from "@/components/ui";
 import { DataTable, type Column } from "@/components/data-table";
 import { formatDate, formatKES, formatTime } from "@/lib/utils";
+import { ZodIssue } from "zod";
 
 const customerSchema = z.object({
   full_name: z.string().min(2, "Name is required"),
   email: z.string().email("Invalid email").or(z.literal("")),
   phone: z.string().min(7, "Phone is required"),
-  phone_normalized: z.string().optional().default(""),
+  phone_normalized: z.string().default(""),
+  visit_count: z.number().optional().default(0),
   source: z.enum(["manual", "website", "phone", "walk-in", "referral"], {
-    errorMap: (issue) => ({ message: "Invalid source value. Must be one of: manual, website, phone, walk-in, referral" }),
+    errorMap: (issue: ZodIssue) => ({ message: "Invalid source value. Must be one of: manual, website, phone, walk-in, referral" }),
   }),
   notes: z.string().optional(),
 });
@@ -343,17 +345,24 @@ export function CustomersView() {
           <Field label="Phone" error={form.formState.errors.phone?.message}>
             <Input placeholder="+254 7XX XXX XXX" {...form.register("phone")} />
           </Field>
-<Field label=\"Source\" error={form.formState.errors.source?.message}>
-              <Select {...form.register(\"source\")}>
-                <option value=\"\">Select source…</option>
-                <option value=\"manual\">Manual</option>
-                <option value=\"website\">Website</option>
-                <option value=\"phone\">Phone</option>
-                <option value=\"walk-in\">Walk-in</option>
-                <option value=\"referral\">Referral</option>
-              </Select>
-            </Field>
-            <Field label=\"Phone Normalized\" error={form.formState.errors.phone_normalized?.message}>\n              <Input type=\"text\" {...form.register(\"phone_normalized\")} value={form.getValues().phone?.toLowerCase().trim() || \"\"} readOnly placeholder=\"auto-computed from phone\" />\n              <p className=\"text-xs text-muted mt-1\">Auto-computed from phone number (lowercase, trimmed)</p>\n            </Field>\n            <Field label=\"Visit Count\" error={form.formState.errors.visit_count?.message}>\n              <Input type=\"number\" min={0} max={9999} {...form.register(\"visit_count\")} readOnly value={form.getValues().visit_count ?? 0} />\n              <p className=\"text-xs text-muted mt-1\">Number of customer visits (system-generated)</p>\n            </Field>\n
+          <Field label="Source" error={form.formState.errors.source?.message}>
+            <Select {...form.register("source")}>
+              <option value="">Select source…</option>
+              <option value="manual">Manual</option>
+              <option value="website">Website</option>
+              <option value="phone">Phone</option>
+              <option value="walk-in">Walk-in</option>
+              <option value="referral">Referral</option>
+            </Select>
+          </Field>
+          <Field label="Phone Normalized" error={form.formState.errors.phone_normalized?.message}>
+            <Input type="text" {...form.register("phone_normalized")} value={form.getValues().phone?.toLowerCase().trim() || ""} readOnly placeholder="auto-computed from phone" />
+            <p className="text-xs text-muted mt-1">Auto-computed from phone number (lowercase, trimmed)</p>
+          </Field>
+          <Field label="Visit Count" error={form.formState.errors.visit_count?.message}>
+            <Input type="number" min={0} max={9999} {...form.register("visit_count")} readOnly value={form.getValues().visit_count ?? 0} />
+            <p className="text-xs text-muted mt-1">Number of customer visits (system-generated)</p>
+          </Field>
           <Field label="Notes">
             <Textarea placeholder="Preferences, allergies, VIP notes…" {...form.register("notes")} />
           </Field>

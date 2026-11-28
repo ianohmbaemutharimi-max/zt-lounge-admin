@@ -1,8 +1,8 @@
 import { withAdminAuth } from "@/lib/auth/server";
-import { createClient } from "@/lib/supabase/server";
+import { getSupabaseServer } from "@/lib/supabase/server";
 
 export const GET = withAdminAuth(async () => {
-  const supabase = createClient();
+  const supabase = await getSupabaseServer();
 
   // Query all asset types with their assignments
   const { data, error } = await supabase.rpc("get_branding_assets_all");

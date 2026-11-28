@@ -403,12 +403,12 @@ const saveItem = useMutation({
   });
 
   const toggleServiceCards = useMutation({
-    mutationFn: () => api.update("website_pages", selectedPageId, { service_cards_enabled: !serviceCardsEnabled }),
+    mutationFn: () => api.update("website_pages", selectedPageId ?? "0", { service_cards_enabled: !serviceCardsEnabled }),
     onSuccess: () => setServiceCardsEnabled(!serviceCardsEnabled),
   });
 
   const toggleServicePackages = useMutation({
-    mutationFn: () => api.update("website_pages", selectedPageId, { service_packages_enabled: !servicePackagesEnabled }),
+    mutationFn: () => api.update("website_pages", selectedPageId ?? "0", { service_packages_enabled: !servicePackagesEnabled }),
     onSuccess: () => setServicePackagesEnabled(!servicePackagesEnabled),
   });
 

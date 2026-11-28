@@ -174,8 +174,7 @@ export function BrandingAssetsManager() {
                         <Button
                           type="button"
                           variant="outline"
-                          size="sm"
-                          onClick={() => setEditingSlug(asset.slug)}
+                        onClick={() => setEditingSlug(asset.slug)}
                         >
                           Change
                         </Button>
@@ -204,7 +203,6 @@ export function BrandingAssetsManager() {
                         <Button
                           type="button"
                           variant="ghost"
-                          size="sm"
                           className="h-6 text-xs text-rose-400 hover:text-rose-300"
                           onClick={() => handleAssetSave(asset, null)}
                         >

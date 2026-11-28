@@ -129,7 +129,7 @@ const WRITABLE_FIELDS: Record<string, string[]> = {
   bookings: ["booking_number", "customer_id", "service_category_id", "profile_id", "booking_date", "start_time", "end_time", "guests", "status", "special_requests", "guest_name", "guest_phone", "guest_email", "created_by"],
   booking_notes: ["booking_id", "author_id", "note", "is_private"],
   booking_history: ["booking_id", "changed_by", "previous_status", "new_status", "remarks"],
-    notifications: ["profile_id", "booking_id", "title", "message", "type", "is_read", "read_at", "entity_type", "entity_id"],
+    notifications: ["booking_id", "title", "message", "type", "is_read", "read_at", "entity_type", "entity_id"],
   activity_logs: ["profile_id", "action", "table_name", "record_id"],
   gallery: ["title", "description", "media_id", "category", "alt_text", "display_order", "is_featured", "is_active", "uploaded_by", "type", "page_id"],
   // Google-owned content protection (clean GBP path): customer_name, rating
