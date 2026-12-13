@@ -40,7 +40,7 @@ export function PageManagement() {
           name: values.name,
           description: values.description,
           is_active: values.is_active,
-          display_order: values.display_order
+          display_order: Number(values.display_order) || 0
         };
         return api.update("website-pages", editing.id, updateData);
       } else {
@@ -173,7 +173,7 @@ export function PageManagement() {
           </Field>
           
           <Field label="Status">
-            <Toggle checked={pageForm.watch("is_active")} onChange={(checked: boolean) => pageForm.setValue("is_active", checked)} />
+            <Toggle checked={pageForm.watch("is_active") ?? false} onChange={(checked: boolean) => pageForm.setValue("is_active", checked)} />
           </Field>
           
           <div className="flex justify-end gap-2 pt-4">
