@@ -2,13 +2,48 @@
 
 /* ==========================================================================
    DESIGN SYSTEM — Global Tokens
-   Preserves existing variable names and Tailwind compatibility.
+   ZT Lounge Control Studio — Premium Hospitality Interface
    ========================================================================== */
 
 /* --- Colour Tokens --- */
-/* Preserved existing tokens (never modify) */
 :root {
-  /* Preserved existing tokens (never modify) */
+  /* ZT Lounge Control Studio — Canonical Design System */
+  /* Control Studio Premium Hospitality Interface */
+  
+  /* Sidebar - Deep Charcoal */
+  --sidebar-bg: #171717;
+  --sidebar-secondary: #1F1F1F;
+  --sidebar-border: #2a2a2a;
+  
+  /* Workspace - Warm White */
+  --workspace-bg: #FAF9F6;
+  --workspace-card: #FFFFFF;
+  --workspace-border: #E8E2D8;
+  --workspace-subtle: #F3F0E9;
+  
+  /* Typography - Rich Dark */
+  --text-primary: #292621;
+  --text-secondary: #71695E;
+  --text-muted: #9a9a9a;
+  
+  /* Accents - Champagne Luxury */
+  --accent-gold: #C6A875;
+  --accent-gold-hover: #B89563;
+  --accent-gold-light: rgba(198, 168, 117, 0.1);
+  
+  /* Extended palette */
+  --bg: #FAF9F6;
+  --bg-subtle: #F3F0E9;
+  --card: #FFFFFF;
+  --border: #E8E2D8;
+  --ink: #292621;
+  --muted: #71695E;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --destructive: #ef4444;
+  --information: #3b82f6;
+  
+  /* Legacy aliases (for backward compatibility) */
   --color-ink: #090909;
   --color-panel: #171717;
   --color-panel-2: #1f1f1f;
@@ -16,18 +51,6 @@
   --color-gold: #d4af37;
   --color-gold-soft: #e8cc6a;
   --color-muted: #9a9a9a;
-
-  /* Extended palette — deep charcoal surfaces, warm neutrals */
-  --bg: #0a0a0f;
-  --bg-subtle: #12121a;
-  --card: #1a1a24;
-  --border: #2a2a3a;
-  --ink: #f5f5f4;
-  --muted: #9aa0a6;
-  --success: #10b981;
-  --warning: #f59e0b;
-  --destructive: #ef4444;
-  --information: #3b82f6;
 }
 
 /* --- Typography --- */
@@ -49,16 +72,16 @@ body {
   border-color: var(--border);
 }
 
-.border-panel {
-  border-color: var(--color-panel);
+.border-workspace {
+  border-color: var(--workspace-border);
 }
 
-.border-panel-2 {
-  border-color: var(--color-panel-2);
+.border-sidebar {
+  border-color: var(--sidebar-border);
 }
 
 .border-gold {
-  border-color: var(--color-gold);
+  border-color: var(--accent-gold);
 }
 
 .rounded-sm {
@@ -84,7 +107,7 @@ body {
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
 .shadow-gold {
-  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.15);
+  box-shadow: 0 4px 12px rgba(198, 168, 117, 0.15);
 }
 
 /* --- Interactive States --- */
@@ -93,10 +116,10 @@ body {
   background-color: var(--bg-subtle);
 }
 .hover\:border-gold:hover {
-  border-color: var(--color-gold);
+  border-color: var(--accent-gold);
 }
 .hover\:text-gold:hover {
-  color: var(--color-gold);
+  color: var(--accent-gold);
 }
 .hover\:text-muted:hover {
   color: var(--muted);
@@ -104,11 +127,11 @@ body {
 
 /* Focus-visible — preserve keyboard focus */
 .focus-visible\:outline-none:focus-visible {
-  outline: 2px solid var(--color-gold);
+  outline: 2px solid var(--accent-gold);
   outline-offset: 2px;
 }
 .focus-visible\:ring-2:focus-visible {
-  ring: 2 var(--color-gold);
+  ring: 2 var(--accent-gold);
 }
 .focus-visible\:ring-offset-2:focus-visible {
   ring-offset: 2px;
@@ -131,8 +154,8 @@ body {
   z-index: -999;
   overflow: hidden;
   padding: 2rem;
-  color: var(--color-ink);
-  background: var(--color-gold);
+  color: var(--text-primary);
+  background: var(--accent-gold);
   width: fit-content;
   margin: 0 auto;
 }
@@ -181,7 +204,43 @@ input[type="time"]::-webkit-calendar-picker-indicator {
    ========================================================================== */
 
 @theme {
-  /* Preserved existing theme mappings (never remove) */
+  /* ZT Lounge Control Studio — Canonical Theme Extensions */
+  /* Maps CSS variables to Tailwind theme system */
+  
+  /* Sidebar - Deep Charcoal */
+  --color-sidebar-bg: #171717;
+  --color-sidebar-secondary: #1F1F1F;
+  --color-sidebar-border: #2a2a2a;
+  
+  /* Workspace - Warm White */
+  --color-workspace-bg: #FAF9F6;
+  --color-workspace-card: #FFFFFF;
+  --color-workspace-border: #E8E2D8;
+  --color-workspace-subtle: #F3F0E9;
+  
+  /* Typography - Rich Dark */
+  --color-text-primary: #292621;
+  --color-text-secondary: #71695E;
+  --color-text-muted: #9a9a9a;
+  
+  /* Accents - Champagne Luxury */
+  --color-accent-gold: #C6A875;
+  --color-accent-gold-hover: #B89563;
+  --color-accent-gold-light: rgba(198, 168, 117, 0.1);
+  
+  /* Extended palette */
+  --color-bg: #FAF9F6;
+  --color-bg-subtle: #F3F0E9;
+  --color-card: #FFFFFF;
+  --color-border: #E8E2D8;
+  --color-ink: #292621;
+  --color-muted: #71695E;
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-destructive: #ef4444;
+  --color-information: #3b82f6;
+  
+  /* Legacy aliases (for backward compatibility) */
   --color-ink: #090909;
   --color-panel: #171717;
   --color-panel-2: #1f1f1f;
@@ -189,67 +248,54 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   --color-gold: #d4af37;
   --color-gold-soft: #e8cc6a;
   --color-muted: #9a9a9a;
-
-  /* Extended theme tokens */
-  --color-bg: #0a0a0f;
-  --color-bg-subtle: #12121a;
-  --color-card: #1a1a24;
-  --color-border: #2a2a3a;
-  --color-ink-text: #f5f5f4;
-  --color-muted-text: #9aa0a6;
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-destructive: #ef4444;
-  --color-information: #3b82f6;
 }
 
 /* Utility mappings — these MUST match CSS variable names */
 @layer utilities {
-  .bg-ink {
-    background-color: var(--color-ink);
+  /* Background utilities */
+  .bg-workspace {
+    background-color: var(--workspace-bg);
   }
-  .bg-panel {
-    background-color: var(--color-panel);
+  .bg-workspace-card {
+    background-color: var(--workspace-card);
   }
-  .bg-panel-2 {
-    background-color: var(--color-panel-2);
+  .bg-workspace-subtle {
+    background-color: var(--workspace-subtle);
   }
-  .bg-edge {
-    background-color: var(--color-edge);
+  .bg-sidebar {
+    background-color: var(--sidebar-bg);
   }
-  .bg-gold {
-    background-color: var(--color-gold);
-  }
-  .bg-gold-soft {
-    background-color: var(--color-gold-soft);
+  .bg-sidebar-secondary {
+    background-color: var(--sidebar-secondary);
   }
   .bg-bg {
-    background-color: var(--color-bg);
+    background-color: var(--bg);
   }
   .bg-bg-subtle {
-    background-color: var(--color-bg-subtle);
+    background-color: var(--bg-subtle);
   }
   .bg-card {
-    background-color: var(--color-card);
+    background-color: var(--card);
+  }
+  .bg-gold {
+    background-color: var(--accent-gold);
+  }
+  .bg-accent-gold-light {
+    background-color: var(--accent-gold-light);
   }
 
-  .text-ink {
-    color: var(--color-ink);
+  /* Text utilities */
+  .text-primary {
+    color: var(--text-primary);
   }
-  .text-panel {
-    color: var(--color-panel);
+  .text-secondary {
+    color: var(--text-secondary);
   }
   .text-muted {
-    color: var(--color-muted);
+    color: var(--text-muted);
   }
   .text-gold {
-    color: var(--color-gold);
-  }
-  .text-gold-soft {
-    color: var(--color-gold-soft);
-  }
-  .text-muted-foreground {
-    color: var(--muted);
+    color: var(--accent-gold);
   }
   .text-success {
     color: var(--success);
@@ -264,20 +310,27 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     color: var(--information);
   }
 
+  /* Border utilities */
   .border-border {
     border-color: var(--border);
   }
   .border-gold {
-    border-color: var(--color-gold);
+    border-color: var(--accent-gold);
   }
-  .border-panel {
-    border-color: var(--color-panel);
+  .border-workspace {
+    border-color: var(--workspace-border);
   }
-  .border-panel-2 {
-    border-color: var(--color-panel-2);
+  .border-sidebar {
+    border-color: var(--sidebar-border);
   }
 
+  /* Shadow utilities */
   .shadow-gold {
-    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.15);
+    box-shadow: 0 4px 12px rgba(198, 168, 117, 0.15);
+  }
+  
+  /* Interactive utilities */
+  .hover\:bg-accent-gold:hover {
+    background-color: var(--accent-gold-hover);
   }
 }

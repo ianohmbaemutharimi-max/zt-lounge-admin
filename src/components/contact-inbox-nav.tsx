@@ -97,7 +97,7 @@ export function ContactInboxNav({ onNavigate }: { onNavigate?: () => void }) {
 
   // Route change always closes the popup.
   useEffect(() => {
-    setOpen(false);
+    if (open) setOpen(false);
   }, [pathname]);
 
   // Exact-prefix matching — the two sibling routes can never both be active.
@@ -119,10 +119,10 @@ export function ContactInboxNav({ onNavigate }: { onNavigate?: () => void }) {
           "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
           parentActive
             ? "bg-gold/10 font-medium text-gold"
-            : "text-stone-400 hover:bg-panel-2 hover:text-stone-100"
+            : "text-secondary hover:bg-workspace-subtle hover:text-primary"
         )}
       >
-        <Inbox className={cn("h-4.5 w-4.5", parentActive && "text-gold")} />
+        <Inbox className={cn("h-4.5 w-4.5", parentActive && "text-accent-gold")} />
         Contact Inbox
         {pendingCount > 0 && (
           <Badge count={pendingCount} label={`${pendingCount} awaiting reply`} />
@@ -132,7 +132,7 @@ export function ContactInboxNav({ onNavigate }: { onNavigate?: () => void }) {
             "h-3.5 w-3.5 shrink-0 transition-transform",
             pendingCount > 0 ? "ml-1" : "ml-auto",
             open && "rotate-180",
-            parentActive ? "text-gold" : "text-stone-500"
+            parentActive ? "text-accent-gold" : "text-secondary"
           )}
           aria-hidden
         />
@@ -144,9 +144,9 @@ export function ContactInboxNav({ onNavigate }: { onNavigate?: () => void }) {
           role="menu"
           aria-label="Contact Inbox destinations"
           style={{ top: coords.top, left: coords.left }}
-          className="fixed z-50 w-62 overflow-hidden rounded-2xl border border-edge bg-panel shadow-2xl"
+          className="fixed z-50 w-62 overflow-hidden rounded-2xl border border-workspace bg-workspace-card shadow-2xl"
         >
-          <p className="border-b border-edge px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
+          <p className="border-b border-workspace px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-secondary">
             Contact Inbox
           </p>
           <div className="p-1.5">
@@ -172,7 +172,7 @@ export function ContactInboxNav({ onNavigate }: { onNavigate?: () => void }) {
                     "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
                     active
                       ? "bg-gold/10 font-medium text-gold"
-                      : "text-stone-300 hover:bg-panel-2 hover:text-white"
+                      : "text-secondary hover:bg-workspace-subtle hover:text-primary"
                   )}
                 >
                   <child.icon className={cn("h-4 w-4", active && "text-gold")} />

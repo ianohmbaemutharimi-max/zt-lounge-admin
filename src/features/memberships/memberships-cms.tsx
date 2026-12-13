@@ -7,7 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCheck, DollarSign, Layers, Plus, Search, Sparkles, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { Button, EmptyState, Input, MetricCard, PageHeader, Spinner } from "@/components/ui";
+import { Button, EmptyState, Input, MetricCard, Spinner } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { cn, formatKES } from "@/lib/utils";
 import { ImageChangeDialog } from "@/features/media/image-change-dialog";
 import { MembershipPlanCard } from "./membership-plan-card";
@@ -203,16 +204,15 @@ export function MembershipsCms() {
   );
 
   return (
-    <div>
-      <PageHeader
-        title="Memberships"
-        subtitle="Membership plans and benefits shown on the public membership page."
-        actions={
-          <Button onClick={() => openPlan()}>
-            <Plus className="h-4 w-4" /> New Plan
-          </Button>
-        }
-      />
+    <PageLayout
+      title="Memberships"
+      subtitle="Membership plans and benefits shown on the public membership page."
+      actions={
+        <Button onClick={() => openPlan()}>
+          <Plus className="h-4 w-4" /> New Plan
+        </Button>
+      }
+    >
 
       {actionError && (
         <div
@@ -409,7 +409,7 @@ export function MembershipsCms() {
           }}
         />
       )}
-    </div>
+    </PageLayout>
   );
 }
 

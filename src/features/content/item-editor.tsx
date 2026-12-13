@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/ui";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Save, X } from "lucide-react";
 
-type ContentTable = "page_sections" | "pricing_packages" | "room_layouts" | "trust_badges" | "cross_sell_items";
+type ContentTable = "page_sections" | "room_layouts" | "trust_badges" | "cross_sell_items";
 
 interface ItemEditorProps {
   item: any;
-  table: ContentTable;
+  table: string;
   onSave: (data: any) => void;
   onCancel: () => void;
+  serviceCategories?: any[];
+  serviceCardTypes?: any[];
 }
 
 export function ItemEditor({ item, table, onSave, onCancel }: ItemEditorProps) {
@@ -45,7 +47,7 @@ export function ItemEditor({ item, table, onSave, onCancel }: ItemEditorProps) {
   );
 }
 
-function getFields(table: ContentTable): { key: string; label: string; type: string; placeholder?: string; rows?: number; step?: number; options?: string[] }[] {
+function getFields(table: string): { key: string; label: string; type: string; placeholder?: string; rows?: number; step?: number; options?: string[] }[] {
   const common = [
     { key: "display_order", label: "Display Order", type: "number", placeholder: 0 },
     { key: "is_active", label: "Status", type: "select", options: ["true", "false"], placeholder: "true" }
@@ -57,23 +59,11 @@ function getFields(table: ContentTable): { key: string; label: string; type: str
       { key: "title", label: "Title" },
       { key: "content", label: "Content", type: "textarea", rows: 4 }
     ],
-    "pricing_packages": [
-      { key: "page_id", label: "Page ID", placeholder: "vip, conference" },
-      { key: "package_name", label: "Package Name" },
-      { key: "description", label: "Description" },
-      { key: "price_amount", label: "Price Amount", type: "number", step: "0.01" },
-      { key: "price_currency", label: "Currency", placeholder: "KSH" },
-      { key: "price_period", label: "Period", placeholder: "per 2 hours" },
-      { key: "features", label: "Features (JSON)", type: "textarea", rows: 3 },
-      { key: "is_featured", label: "Featured Package", type: "checkbox" }
-    ],
     "room_layouts": [
       { key: "page_id", label: "Page ID", placeholder: "conference" },
       { key: "layout_name", label: "Layout Name" },
       { key: "capacity_min", label: "Min Capacity", type: "number" },
-      { key: "capacity_max", label: "Max Capacity", type: "number" },
-      { key: "description", label: "Description" },
-      { key: "icon_class", label: "Icon Class", placeholder: "fas fa-users" }
+      { key: "capacity_max", label: "Max Capacity", type: "number" }
     ],
     "trust_badges": [
       { key: "badge_name", label: "Badge Name" },

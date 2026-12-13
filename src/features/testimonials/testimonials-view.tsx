@@ -9,7 +9,8 @@ import { Check, X, Star, Image, RefreshCw, Settings, AlertCircle, CheckCircle2 }
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { queryKeys } from "@/lib/query-keys";
-import { PageHeader, Card, Badge, Spinner, Button, EmptyState, Toggle, Field, Input } from "@/components/ui";
+import { Card, Badge, Spinner, Button, EmptyState, Toggle, Field, Input } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { ImageChangeDialog } from "@/features/media/image-change-dialog";
 import { cn, timeAgo } from "@/lib/utils";
 
@@ -91,16 +92,15 @@ export function TestimonialsView() {
   const target = list.find((t: any) => t.id === mediaTargetId) ?? null;
 
   return (
-    <div>
-      <PageHeader
-        title="Testimonials"
-        subtitle={`Moderate customer reviews before they appear on the website. ${pending.length} awaiting review.`}
-        actions={
-          isSuperAdmin && (
-            <SyncButton onClick={() => sync.mutate()} disabled={syncState.loading || sync.isPending} loading={syncState.loading} error={syncState.error} />
-          )
-        }
-      />
+    <PageLayout
+      title="Testimonials"
+      subtitle={`Moderate customer reviews before they appear on the website. ${pending.length} awaiting review.`}
+      actions={
+        isSuperAdmin && (
+          <SyncButton onClick={() => sync.mutate()} disabled={syncState.loading || sync.isPending} loading={syncState.loading} error={syncState.error} />
+        )
+      }
+    >
       <Toggle label="Connect to Google Reviews (GBP)" checked={connectGoogle} onChange={setConnectGoogle} />
       {connectGoogle && (
         <Card className="p-6">
@@ -197,7 +197,7 @@ export function TestimonialsView() {
           }}
         />
       )}
-    </div>
+    </PageLayout>
   );
 }
 

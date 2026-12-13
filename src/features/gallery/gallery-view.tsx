@@ -8,7 +8,8 @@ import { z } from "zod";
 import { Plus, Trash2, Star, ArrowUp, ArrowDown, EyeOff, Eye, X, Pencil } from "lucide-react";
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { PageHeader, Button, Spinner, Modal, Field, Input, Select, EmptyState, Card } from "@/components/ui";
+import { Button, Spinner, Modal, Field, Input, Select, EmptyState, Card } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { cn } from "@/lib/utils";
 import { ImageChangeDialog } from "@/features/media/image-change-dialog";
 
@@ -120,13 +121,12 @@ export function GalleryView() {
   const selectedPageLabel = selectedPage ? `/${selectedPage.page_key} — ${selectedPage.title}` : "No page selected";
 
   return (
-    <div>
-      <PageHeader
-        title="Gallery"
-        subtitle="Images shown on the public website gallery. Feature, reorder or hide them."
-        actions={
-          <>
-            <Select
+    <PageLayout
+      title="Gallery"
+      subtitle="Images shown on the public website gallery. Feature, reorder or hide them."
+      actions={
+        <div className="flex gap-2">
+          <Select
               aria-label="Website page"
               value={pageId ?? ""}
               onChange={(e) => changePageScope(e.target.value)}
@@ -139,12 +139,13 @@ export function GalleryView() {
             <Button onClick={openAdd} disabled={!pageId} title={!pageId ? "Select a website page first" : undefined}>
               <Plus className="h-4 w-4" /> Add Image
             </Button>
-          </>
-        }
-      />
+          </div>
+      }
+      >
 
-      {/* Page-first: until a page is chosen, no gallery collection is requested
-          and none is shown. This is not an "All pages" view. */}
+      <div>
+        {/* Page-first: until a page is chosen, no gallery collection is requested
+        and none is shown. This is not an "All pages" view. */}
       {!pageId ? (
         <EmptyState
           title="Select a website page"
@@ -286,6 +287,7 @@ export function GalleryView() {
           uploadCategory="gallery"
         />
       )}
-    </div>
+      </div>
+    </PageLayout>
   );
 }

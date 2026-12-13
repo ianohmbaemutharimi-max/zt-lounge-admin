@@ -1,3 +1,6 @@
+/** @format */
+
+
 /**
  * Admin Profiles API
  * GET /api/admin/profiles - List all members with roles/status
@@ -7,7 +10,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "@/lib/auth/server";
+import { requireSuperAdmin, withSuperAdminAuth } from "@/lib/auth/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 interface ProfileMember {
@@ -21,25 +24,10 @@ interface ProfileMember {
   joined_at: string | null;
 }
 
-export async function GET(req: NextRequest) {
+export const GET = withSuperAdminAuth(async (req, {}, auth) => {
   try {
-    const authResult = await getServerSession(req);
-    if (!authResult.ok) {
-      return NextResponse.json({ error: authResult.error }, { status: authResult.status });
-    }
-
-    const { session } = authResult;
-
-    // Only admin and super_admin can view all profiles
-    if (!["admin", "super_admin"].includes(session.user.role)) {
-      return NextResponse.json(
-        { error: "You don't have permission to view profiles" },
-        { status: 403 }
-      );
-    }
-
     // Fetch profiles joined with roles (RLS lets admins read all)
-    const { data: profiles, error: profilesError } = await session.supabase
+    const { data: profiles, error: profilesError } = await auth.supabase
       .from("profiles")
       .select(
         `id, user_id, full_name, role_id, is_active, created_at, updated_at,
@@ -96,32 +84,25 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ data: members }, { status: 200 });
   } catch (error: any) {
     console.error("[Profiles API] GET error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    throw error;
   }
-}
+});
 
 /**
  * POST /api/admin/profiles
  * Create a new profile with an explicit role assignment.
  * Only super_admin can add a role to a new profile.
  */
-export async function POST(req: NextRequest) {
+export const POST = withSuperAdminAuth(async (req, {}, auth) => {
+  const result = await requireSuperAdmin(req);
+
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: result.error },
+      { status: result.status }
+    );
+  }
   try {
-    const authResult = await getServerSession(req);
-    if (!authResult.ok) {
-      return NextResponse.json({ error: authResult.error }, { status: authResult.status });
-    }
-
-    const { session } = authResult;
-
-    // Only super_admin can add a role to a profile
-    if (session.user.role !== "super_admin") {
-      return NextResponse.json(
-        { error: "Only the Super Admin can add a role to a profile" },
-        { status: 403 }
-      );
-    }
-
     const admin = await getSupabaseAdmin();
     const body = await req.json();
     const { user_id, full_name, role_id, is_active } = body;
@@ -184,6 +165,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ data }, { status: 201 });
   } catch (error: any) {
     console.error("[Profiles API] POST error:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    throw error;
   }
-}
+});

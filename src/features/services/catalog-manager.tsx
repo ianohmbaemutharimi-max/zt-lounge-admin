@@ -8,7 +8,8 @@ import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, Star, Power, X, ChevronDown, Info, Sparkles, DollarSign, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
-import { PageHeader, Button, Badge, Spinner, Modal, Field, Input, Select, Textarea, Card, EmptyState, Toggle } from "@/components/ui";
+import { Button, Badge, Spinner, Modal, Field, Input, Select, Textarea, Card, EmptyState, Toggle } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { DataTable, type Column } from "@/components/data-table";
 import { cn, formatKES } from "@/lib/utils";
 import { MediaPickerModal } from "@/features/media/media-picker-modal";
@@ -280,10 +281,18 @@ export function CatalogManager(cfg: CatalogConfig) {
   // Price/Duration are relevant only for bookable Package cards. Navigation and
   // Information cards are non-bookable, so the shared item form drops those fields.
   // On create the type comes from the active surface; on edit it comes from the
-  // stored card_type — existing types are never retagged.
+  // stored service_card_type_id — existing types are never retagged.
+  // The live services table uses service_card_type_id (UUID FK), not card_type text.
+  const SERVICE_CARD_TYPE_ID_TO_CARD_TYPE: Record<string, ServiceCardType> = {
+    "956626bb-2113-4373-8db8-07d52b426de9": "navigation",
+    "9485b123-e7c3-436b-8d5f-031326607603": "information",
+    "e2f71765-65f2-4875-b4fd-2f7cb46fdac8": "package",
+  };
     const isPackageCard =
     cfg.itemResource === "services" &&
-    (editing ? editing.card_type === "package" : serviceSurface === "packages");
+    (editing
+      ? SERVICE_CARD_TYPE_ID_TO_CARD_TYPE[editing.service_card_type_id ?? ""] === "package"
+      : serviceSurface === "packages");
   // Price is a bookable-service field: shown only for Package cards among
   // services, but always for menu-items (priced items with no card_type).
   const showPrice = cfg.itemResource !== "services" || isPackageCard;
@@ -422,7 +431,7 @@ const saveItem = useMutation({
     // existing service preserves its stored card_type (never retagged).
     const surfaceCardType = isServices ? SURFACE_DEFAULT_CARD_TYPE[serviceSurface] : undefined;
     itemForm.reset(row
-            ? { name: row.name, description: row.description ?? "", category_id: String(row.category_id ?? ""), image_url: row.image_url ?? "", media_id: row.media_id ?? null, display_order: row.display_order ?? 0, ...(isServices ? { card_type: row.card_type ?? undefined, type: row.type ?? "service" } : {}) }
+            ? { name: row.name, description: row.description ?? "", category_id: String(row.category_id ?? ""), image_url: row.image_url ?? "", media_id: row.media_id ?? null, display_order: row.display_order ?? 0, ...(isServices ? { card_type: SERVICE_CARD_TYPE_ID_TO_CARD_TYPE[row.service_card_type_id ?? ""] ?? undefined } : {}) }
       : { name: "", description: "", category_id: "", image_url: "", media_id: null, display_order: 0, ...(isServices ? { card_type: surfaceCardType, type: "service" } : {}) });
     setSelectedMedia(null);
     setItemOpen(true);
@@ -486,64 +495,63 @@ const saveItem = useMutation({
   if (pageScopeQuery.isLoading || cats.isLoading) return <Spinner label={`Loading ${cfg.title.toLowerCase()}…`} />;
 
   return (
-    <div>
-      <PageHeader
-        title={cfg.title}
-        subtitle={cfg.subtitle}
-        actions={
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Services: Page selector + surface tabs */}
-            {cfg.itemResource === "services" && (
-              <>
-                <div className="relative flex rounded-xl border border-edge bg-panel p-1">
-                  <button 
-                    onClick={() => setPageOpen(!pageOpen)} 
-                    className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-gold"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    <span className="max-w-xs truncate">
-                      {selectedPageId ? (pageScopeQuery.data?.find((p: any) => p.id === selectedPageId)?.title || "Page") : "Select page…"}
-                    </span>
-                    <ChevronDown className="h-3 w-3" />
-                  </button>
-                  {pageOpen && (
-                    <div className="absolute top-12 left-0 z-10 rounded-lg border border-edge bg-panel-2 shadow-xl">
-                      {(pageScopeQuery.data ?? []).map((page: any) => (
-                        <button
-                          key={page.id}
-                          onClick={() => { setSelectedPageId(page.id); setPageOpen(false); }}
-                          className="block w-full px-4 py-2 text-left text-sm hover:bg-gold/10 whitespace-nowrap"
-                        >
-                          {page.title}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {selectedPageId && (
-                  <div className="flex rounded-xl border border-edge bg-panel p-1">
-                    <button onClick={() => setServiceSurface("all")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "all" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>All</button>
-                    <button onClick={() => setServiceSurface("navigation")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "navigation" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Navigation</button>
-                    <button onClick={() => setServiceSurface("information")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "information" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Info</button>
-                    <button onClick={() => setServiceSurface("packages")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "packages" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Packages</button>
+    <PageLayout
+      title={cfg.title}
+      subtitle={cfg.subtitle}
+      actions={
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Services: Page selector + surface tabs */}
+          {cfg.itemResource === "services" && (
+            <>
+              <div className="relative flex rounded-xl border border-edge bg-panel p-1">
+                <button 
+                  onClick={() => setPageOpen(!pageOpen)} 
+                  className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-gold"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span className="max-w-xs truncate">
+                    {selectedPageId ? (pageScopeQuery.data?.find((p: any) => p.id === selectedPageId)?.title || "Page") : "Select page…"}
+                  </span>
+                  <ChevronDown className="h-3 w-3" />
+                </button>
+                {pageOpen && (
+                  <div className="absolute top-12 left-0 z-10 rounded-lg border border-edge bg-panel-2 shadow-xl">
+                    {(pageScopeQuery.data ?? []).map((page: any) => (
+                      <button
+                        key={page.id}
+                        onClick={() => { setSelectedPageId(page.id); setPageOpen(false); }}
+                        className="block w-full px-4 py-2 text-left text-sm hover:bg-gold/10 whitespace-nowrap"
+                      >
+                        {page.title}
+                      </button>
+                    ))}
                   </div>
                 )}
-              </>
-            )}
-
-            {/* Generic: Items/Categories tabs (for menu-items) */}
-            {cfg.itemResource !== "services" && (
-              <div className="flex rounded-xl border border-edge bg-panel p-1">
-                <button onClick={() => setTab("items")} className={cn("rounded-lg px-3 py-1.5 text-sm", tab === "items" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>{cfg.itemLabel}s</button>
-                <button onClick={() => setTab("categories")} className={cn("rounded-lg px-3 py-1.5 text-sm", tab === "categories" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Categories</button>
               </div>
-            )}
+
+              {selectedPageId && (
+                <div className="flex rounded-xl border border-edge bg-panel p-1">
+                  <button onClick={() => setServiceSurface("all")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "all" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>All</button>
+                  <button onClick={() => setServiceSurface("navigation")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "navigation" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Navigation</button>
+                  <button onClick={() => setServiceSurface("information")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "information" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Info</button>
+                  <button onClick={() => setServiceSurface("packages")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "packages" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Packages</button>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Generic: Items/Categories tabs (for menu-items) */}
+          {cfg.itemResource !== "services" && (
+            <div className="flex rounded-xl border border-edge bg-panel p-1">
+              <button onClick={() => setTab("items")} className={cn("rounded-lg px-3 py-1.5 text-sm", tab === "items" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>{cfg.itemLabel}s</button>
+              <button onClick={() => setTab("categories")} className={cn("rounded-lg px-3 py-1.5 text-sm", tab === "categories" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Categories</button>
+            </div>
+          )}
 
                         <Button onClick={() => openItem()}><Plus className="h-4 w-4" /> {surfaceAddLabel}</Button>
           </div>
         }
-      />
+      >
 
       {/* Services specialized UI */}
       {cfg.itemResource === "services" && selectedPageId ? (
@@ -1093,6 +1101,6 @@ const saveItem = useMutation({
         }}
         pageId={(packagesModalService?.page_id ?? selectedPageId) ?? undefined}
       />
-    </div>
+    </PageLayout>
   );
 }

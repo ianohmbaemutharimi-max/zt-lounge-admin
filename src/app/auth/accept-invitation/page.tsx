@@ -1,12 +1,9 @@
 "use client";
 
-import { useState, useCallback, Suspense } from "react";
+import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { getSupabaseBrowser } from "@/lib/supabase/client";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Button, Input, Field } from "@/components/ui";
 
 function AcceptInvitationForm() {
   const router = useRouter();
@@ -21,21 +18,12 @@ function AcceptInvitationForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Lazily create the browser Supabase client (SSR-safe: only runs on client).
-  const getSupabase = useCallback((): SupabaseClient => {
-    if (typeof window === "undefined") {
-      throw new Error("getSupabase can only be called in browser context");
-    }
-    return getSupabaseBrowser();
-  }, []);
 
-  const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
+
+  const handleSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
       setError(null);
       setLoading(true);
-
-      const supabase = getSupabase();
 
       try {
         if (!token) {
@@ -49,31 +37,13 @@ function AcceptInvitationForm() {
           return;
         }
 
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { full_name: fullName },
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
-          },
-        });
-
-        if (signUpError) {
-          setError(signUpError.message);
-          setLoading(false);
-          return;
-        }
-
-        if (!data.user) {
-          setError("Failed to create account — no user returned.");
-          setLoading(false);
-          return;
-        }
-
-        const acceptRes = await fetch("/api/auth/accept-invitation", {
+        // Accept invitation via the server-only endpoint. This creates the auth
+        // account via the service-role admin API and activates the profile —
+        // NO public signUp path is exposed.
+        const acceptRes = await fetch("/api/invitations/accept", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token, profileId: data.user.id }),
+          body: JSON.stringify({ token, email, password, fullName }),
         });
 
         const acceptData = await acceptRes.json().catch(() => ({}));
@@ -89,14 +59,13 @@ function AcceptInvitationForm() {
           return;
         }
 
-        router.push("/login");
+        // Invitation accepted successfully — redirect to login.
+        router.push("/login?message=Account+created.+Please+sign+in.");
       } catch (err: any) {
         setError(err?.message ?? "Something went wrong.");
         setLoading(false);
       }
-    },
-    [token, email, password, fullName, router, getSupabase]
-  );
+  };
 
   if (!token) {
     return (

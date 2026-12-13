@@ -11,7 +11,7 @@ interface RoleGuardProps {
 
 export function RoleGuard({
   children,
-  allowedRoles = ["admin", "super_admin"],
+  allowedRoles = ["admin", "super_admin", "content_manager"],
   fallback = null,
 }: RoleGuardProps) {
   const { user, isLoading } = useAuth();

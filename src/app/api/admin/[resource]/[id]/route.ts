@@ -18,6 +18,8 @@ import {
   notFoundError,
 
   validationError,
+  
+  internalError,
 
   errorResultToResponse,
 
@@ -41,7 +43,25 @@ export const revalidate = 0;
 
 /** Content resources that managers can access */
 
-const CONTENT_RESOURCES = new Set(["gallery", "testimonials", "website_pages"]);
+const CONTENT_RESOURCES = new Set([
+  "gallery",
+  "testimonials",
+  "website_pages",
+  "promotions",
+  "media_assets",
+  "faqs",
+  "hero_slides",
+  "nav_cards",
+  "package_cards",
+  "page_features",
+  "page_seo",
+  "trust_badges",
+  "sections",
+  "info_cards",
+  "room_layouts",
+  "service-card-types",
+  "service_categories",
+]);
 
 /** Resources reserved for SUPER ADMIN — commerce/product definitions AND staff
  *  role/profile administration. Role & profile writes must never be admin-writable

@@ -9,7 +9,7 @@
  * application components, routes, or state.
  */
 
-import { Page, APIResponse, expect, type Locator } from '@playwright/test';
+import { Page, APIResponse, ConsoleMessage, expect, type Locator } from '@playwright/test';
 
 /**
  * Interface for captured console error entries.
@@ -84,13 +84,14 @@ export function captureConsoleAndNetwork(page: Page): {
   };
 
   const onResponseFailed = (response: APIResponse) => {
-    if (!response.ok() && response.status() >= 400) {
+    const req = response as any;
+    if (!req.ok() && req.status() >= 400) {
       failedNetwork.push({
-        url: response.url(),
-        method: response.request().method(),
-        status: response.status(),
-        statusText: response.statusText(),
-        resourceType: response.request().resourceType() || 'unknown',
+        url: req.url(),
+        method: req.request().method(),
+        status: req.status(),
+        statusText: req.statusText(),
+        resourceType: req.request().resourceType() || 'unknown',
         timestamp: Date.now(),
       });
     }
@@ -98,6 +99,7 @@ export function captureConsoleAndNetwork(page: Page): {
 
   page.on('console', onConsoleError);
   page.on('requestfailed', onRequestFailed);
+  // @ts-ignore - Playwright type overload for 'response' event
   page.on('response', onResponseFailed);
 
   return {
@@ -108,6 +110,7 @@ export function captureConsoleAndNetwork(page: Page): {
     dispose: () => {
       page.off('console', onConsoleError);
       page.off('requestfailed', onRequestFailed);
+      // @ts-ignore - Playwright type overload for 'response' event
       page.off('response', onResponseFailed);
     },
   };

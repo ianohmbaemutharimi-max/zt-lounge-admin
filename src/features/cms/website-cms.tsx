@@ -8,8 +8,9 @@ import { z } from "zod";
 import { Plus, Pencil, Trash2, Power, CheckCircle2, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { PageHeader, Button, Spinner, Modal, Field, Input, Textarea, Card, Badge, EmptyState, Select, Toggle } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { PageLayout } from "@/components/page-layout";
+import { Button, Spinner, Modal, Field, Input, Textarea, Card, Badge, EmptyState, Select, Toggle } from "@/components/ui";
 import { ImageChangeDialog } from "@/features/media/image-change-dialog";
 import { getSelectableMedia } from "@/lib/media/selection";
 
@@ -248,12 +249,11 @@ export function WebsiteCms() {
   ] as const;
 
   return (
-    <div>
-      <PageHeader
-        title="Website CMS"
-        subtitle="Control what visitors see on the public website. Changes go live instantly."
-        actions={saved && <span className="flex items-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400"><CheckCircle2 className="h-4 w-4" /> Changes saved</span>}
-      />
+    <PageLayout
+      title="Website CMS"
+      subtitle="Control what visitors see on the public website. Changes go live instantly."
+      actions={saved && <span className="flex items-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400"><CheckCircle2 className="h-4 w-4" /> Changes saved</span>}
+    >
 
       <div className="mb-6 flex flex-wrap gap-1 rounded-xl border border-edge bg-panel p-1">
         {tabs.map((t) => (
@@ -620,6 +620,6 @@ export function WebsiteCms() {
         uploadCategory="branding"
         allowRemove={false}
       />
-    </div>
+    </PageLayout>
   );
 }

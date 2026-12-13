@@ -15,6 +15,7 @@ import {
   Bell,
   Settings,
   MapPin,
+  LayoutDashboard as Grid,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,6 +30,8 @@ export type NavItem = {
    * requireSuperAdmin server-side — hiding nav is UX, not authorization.
    */
   superAdminOnly?: boolean;
+  /** When provided, this entry is only visible to the specified roles. */
+  allowedRoles?: readonly string[];
 };
 export type NavGroup = {
   label: string;
@@ -61,18 +64,19 @@ export const CONTACT_INBOX_CHILDREN: NavItem[] = [
 
 export const NAV_ENTRIES: NavEntry[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Bookings", href: "/dashboard/bookings", icon: CalendarCheck },
-  { label: "Customers", href: "/dashboard/customers", icon: Users },
-  { label: "Members", href: "/dashboard/members", icon: ShieldCheck },
+  { label: "Bookings", href: "/dashboard/bookings", icon: CalendarCheck, allowedRoles: ["super_admin", "admin", "content_manager"] },
+  { label: "Customers", href: "/dashboard/customers", icon: Users, allowedRoles: ["super_admin", "admin", "content_manager"] },
+  { label: "Members", href: "/dashboard/members", icon: ShieldCheck, allowedRoles: ["super_admin", "admin", "content_manager"] },
   // Membership PRODUCT/CMS editor (plans + benefits) — super_admin only.
   // Conceptually distinct from "Members" (customer membership operations).
   { label: "Memberships", href: "/dashboard/memberships", icon: Star, superAdminOnly: true },
-  { label: "Services", href: "/dashboard/services", icon: Sparkles },
-  { label: "Menu", href: "/dashboard/menu", icon: UtensilsCrossed },
-  { label: "Gallery", href: "/dashboard/gallery", icon: Images },
-  { label: "Media Library", href: "/dashboard/media", icon: Image },
-  { label: "Website CMS", href: "/dashboard/website", icon: Globe },
-  { label: "Testimonials", href: "/dashboard/testimonials", icon: MessageSquareQuote },
+  { label: "Services", href: "/dashboard/services", icon: Sparkles, allowedRoles: ["super_admin", "admin", "content_manager"] },
+  { label: "Menu", href: "/dashboard/menu", icon: UtensilsCrossed, allowedRoles: ["super_admin", "admin", "content_manager"] },
+  { label: "Gallery", href: "/dashboard/gallery", icon: Images, allowedRoles: ["super_admin", "admin", "content_manager"] },
+  { label: "Media Library", href: "/dashboard/media", icon: Image, allowedRoles: ["super_admin", "admin", "content_manager"] },
+  { label: "Website CMS", href: "/dashboard/website", icon: Globe, allowedRoles: ["super_admin", "admin", "content_manager"] },
+  { label: "Sections", href: "/dashboard/sections", icon: Grid, allowedRoles: ["super_admin", "admin", "content_manager"] },
+  { label: "Testimonials", href: "/dashboard/testimonials", icon: MessageSquareQuote, allowedRoles: ["super_admin", "admin", "content_manager"] },
   // External Inbox CONNECTION surface (Gmail + WhatsApp OAuth, message sync).
   // super_admin only: it administers external credentials.
   { label: "External Inbox", href: "/dashboard/external-inbox", icon: Inbox, superAdminOnly: true },
@@ -80,15 +84,15 @@ export const NAV_ENTRIES: NavEntry[] = [
   // sync health). Review moderation itself stays on Testimonials - this page
   // never lists reviews. super_admin only: it administers Google credentials.
   { label: "Google Business Profile", href: "/dashboard/google-business-profile", icon: MapPin, superAdminOnly: true },
-  { label: "Promotions", href: "/dashboard/promotions", icon: BadgePercent },
+  { label: "Promotions", href: "/dashboard/promotions", icon: BadgePercent, allowedRoles: ["super_admin", "admin", "content_manager"] },
   {
     label: "Contact Inbox",
     href: CONTACT_INBOX_HREF,
     icon: Inbox,
     children: CONTACT_INBOX_CHILDREN,
   },
-  { label: "Team", href: "/dashboard/team", icon: Users },
-  { label: "Settings", href: "/dashboard/settings", icon: Settings },
+  { label: "Team", href: "/dashboard/team", icon: Users, allowedRoles: ["super_admin", "admin", "content_manager"] },
+  { label: "Settings", href: "/dashboard/settings", icon: Settings, allowedRoles: ["super_admin", "admin", "content_manager"] },
 ];
 
 // Backwards-compatible flat projection for any code that still maps NAV_ITEMS.

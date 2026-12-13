@@ -122,6 +122,16 @@ export const RESOURCE_CONFIG: Record<string, {
     table: "branding_assets",
     defaultSort: { column: "created_at", ascending: false },
   },
+  sections: {
+    table: "sections",
+    searchFields: ["title", "section_type"],
+    defaultSort: { column: "display_order", ascending: true },
+  },
+  "service-card-types": {
+    table: "service_card_types",
+    searchFields: ["name", "slug", "description"],
+    defaultSort: { column: "display_order", ascending: true },
+  },
 };
 
 export function getResourceConfig(resource: string) {

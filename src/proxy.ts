@@ -130,10 +130,19 @@ export async function proxy(req: NextRequest) {
     const result = await requireAdmin(req);
 
     if (!result.ok) {
-      const loginUrl = new URL("/login", url);
-      // Loop 65: same destination fidelity as the unauthenticated branch.
-      const dest = url.pathname + url.search;
-      return NextResponse.redirect(new URL(`/login?redirect=${encodeURIComponent(dest)}`, url));
+      // Inactive or missing profile: sign out and show friendly error.
+      // This prevents redirect loops (inactive user bounces between /login
+      // and /dashboard forever) and surfaces the activation requirement.
+      await supabase.auth.signOut();
+      return NextResponse.redirect(
+        new URL(
+          "/login?error=inactive_account&message=" +
+            encodeURIComponent(
+              "Your account is not activated. Contact a super admin."
+            ),
+          url
+        )
+      );
     }
 
     // SECURITY (Loop 59): the x-auth-role / x-auth-profile-id /

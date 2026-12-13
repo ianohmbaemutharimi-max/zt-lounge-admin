@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 export const Card = ({ className, children }: { className?: string; children: React.ReactNode }) => {
   const classes = [
-    "rounded-lg border bg-panel-2",
+    "rounded-lg border bg-workspace-card",
     "overflow-hidden",
     className,
   ]
@@ -26,7 +26,7 @@ export const CardContent = ({ className, children }: { className?: string; child
 export const CardHeader = ({ className, children }: { className?: string; children: React.ReactNode }) => {
   const classes = [
     "p-4",
-    "border-b bg-panel-1",
+    "border-b bg-workspace-subtle",
     className,
   ]
     .filter(Boolean)
@@ -37,7 +37,7 @@ export const CardHeader = ({ className, children }: { className?: string; childr
 
 export const CardTitle = ({ className, children }: { className?: string; children: React.ReactNode }) => {
   const classes = [
-    "text-lg font-medium",
+    "text-lg font-medium text-primary",
     className,
   ]
     .filter(Boolean)

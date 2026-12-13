@@ -19,7 +19,6 @@ import {
 import { api } from "@/lib/api";
 import { bookingValidationSchema, type BookingValidation } from "@/lib/booking-validation";
 import {
-  PageHeader,
   Card,
   Button,
   Badge,
@@ -31,6 +30,7 @@ import {
   EmptyState,
   Toaster,
 } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { DataTable, type Column } from "@/components/data-table";
 import { cn, formatDate, formatKES, formatTime, timeAgo } from "@/lib/utils";
 import { queryKeys } from "@/lib/query-keys";
@@ -286,20 +286,19 @@ export function BookingsView() {
   if (bookings.isLoading) return <Spinner label="Loading bookings…" />;
 
   return (
-    <div>
-      <PageHeader
-        title="Bookings"
-        subtitle="Manage reservations, confirmations and the booking calendar."
-        actions={
-          <>
-            <div className="flex rounded-xl border border-edge bg-panel p-1">
-              <button onClick={() => setView("table")} className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm", view === "table" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}><Table2 className="h-4 w-4" /> Table</button>
-              <button onClick={() => setView("calendar")} className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm", view === "calendar" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}><CalendarDays className="h-4 w-4" /> Calendar</button>
-            </div>
-            <Button onClick={() => openForm()}><Plus className="h-4 w-4" /> New Booking</Button>
-          </>
-        }
-      />
+    <PageLayout
+      title="Bookings"
+      subtitle="Manage reservations, confirmations and the booking calendar."
+      actions={
+        <>
+          <div className="flex rounded-xl border border-edge bg-panel p-1">
+            <button onClick={() => setView("table")} className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm", view === "table" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}><Table2 className="h-4 w-4" /> Table</button>
+            <button onClick={() => setView("calendar")} className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm", view === "calendar" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}><CalendarDays className="h-4 w-4" /> Calendar</button>
+          </div>
+          <Button onClick={() => openForm()}><Plus className="h-4 w-4" /> New Booking</Button>
+        </>
+      }
+    >
 
       {view === "table" ? (
         <DataTable
@@ -478,6 +477,6 @@ export function BookingsView() {
         )}
       </Modal>
       <Toaster toasts={toasts} />
-    </div>
+    </PageLayout>
   );
 }

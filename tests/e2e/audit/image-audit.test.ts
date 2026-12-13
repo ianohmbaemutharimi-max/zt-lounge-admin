@@ -4,8 +4,8 @@ test.describe("Dashboard Image Audit", () => {
   test("check all images have alt text and are not broken", async ({ page }) => {
     // Login first
     await page.goto("/login");
-    await page.fill('input[name="email"]', "superadmin@ztlounge.com");
-    await page.fill('input[name="password"]', "testpassword123");
+    await page.fill('input[name="email"]', process.env.SUPER_ADMIN_EMAIL || "superadmin@ztlounge.com");
+    await page.fill('input[name="password"]', process.env.SUPER_ADMIN_PASSWORD || "testpassword123");
     await page.click('button:has-text("Sign In")');
     await page.waitForURL("/dashboard");
 

@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 export const Tabs = ({ className, defaultIndex = 0, value, onValueChange, children }: {
   className?: string;
   defaultIndex?: number;
-  value?: ContentTable;
-  onValueChange?: (v: ContentTable) => void;
+  value?: string;
+  onValueChange?: (v: string) => void;
   children: React.ReactNode;
 }) => {
   return <div className="space-y-1">{children}</div>;
@@ -15,7 +15,7 @@ export const TabsList = ({ className, children }: {
   children: React.ReactNode;
 }) => {
   const classes = [
-    "flex border-b bg-panel-2",
+    "flex border-b bg-workspace-subtle",
     "overflow-x-auto scrollbar-thin scrollbar-track-border",
     "select-none",
     className,
@@ -33,8 +33,8 @@ export const TabsTrigger = ({ className, children, value }: {
 }) => {
   const classes = [
     "flex-1 rounded-md px-2 py-1.5 text-sm font-medium transition-colors focus-visible-outline",
-    "data-[state=active]:bg-panel-2 data-[state=active]:text-gold data-[state=active]:shadow-sm",
-    "hover:bg-panel-3 hover:text-gold",
+    "data-[state=active]:bg-workspace-subtle data-[state=active]:text-accent-gold data-[state=active]:shadow-sm",
+    "hover:bg-workspace-card hover:text-accent-gold",
     className,
   ]
     .filter(Boolean)
@@ -60,5 +60,3 @@ export const TabsContent = ({ className, children, value }: {
 
   return <div className={classes}>{children}</div>;
 };
-
-type ContentTable = "page_sections" | "pricing_packages" | "room_layouts" | "trust_badges" | "cross_sell_items";

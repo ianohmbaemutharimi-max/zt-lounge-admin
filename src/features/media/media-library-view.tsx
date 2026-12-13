@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Search, Image as ImageIcon, AlertCircle, Pencil, Plus, X, Loader, RefreshCw, Trash2, Info } from "lucide-react";
-import { PageHeader, Spinner, EmptyState, Card, Input, Button, Modal, Field, Badge } from "@/components/ui";
+import { Spinner, EmptyState, Card, Input, Button, Modal, Field, Badge } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { cn } from "@/lib/utils";
 import { MediaEditModal } from "./media-edit-modal";
 import { MediaDeleteModal } from "./media-delete-modal";
@@ -341,28 +342,27 @@ export function MediaLibraryView() {
   const total = data?.pagination.total || 0;
 
   return (
-    <div>
-      <MediaEditModal
+    <PageLayout
+      title="Media Library"
+      subtitle={`${total} image${total !== 1 ? "s" : ""}`}
+      actions={
+        <Button
+          variant="gold"
+          onClick={() => setUploadOpen(true)}
+          className="gap-2"
+        >
+          <Plus className="h-4 w-4" />
+          Add Image
+        </Button>
+      }
+    >
+      <div>
+        <MediaEditModal
         asset={selectedAsset}
         usageLocations={selectedAsset?.usageLocations}
         open={editModalOpen}
         onClose={() => setEditModalOpen(false)}
         onSave={handleSaveMedia}
-      />
-
-      <PageHeader
-        title="Media Library"
-        subtitle={`${total} image${total !== 1 ? "s" : ""}`}
-        actions={
-          <Button
-            variant="gold"
-            onClick={() => setUploadOpen(true)}
-            className="gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            Add Image
-          </Button>
-        }
       />
 
       {/* Filters */}
@@ -697,7 +697,8 @@ export function MediaLibraryView() {
         }}
         asset={selectedAsset}
       />
-    </div>
+      </div>
+    </PageLayout>
   );
 }
 

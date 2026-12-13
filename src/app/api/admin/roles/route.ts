@@ -15,8 +15,8 @@ export async function GET(req: NextRequest) {
 
     const { session } = authResult;
 
-    // Only admin and super_admin can view roles
-    if (!["admin", "super_admin"].includes(session.user.role)) {
+    // Only admin, super_admin, and content_manager can view roles
+    if (!["admin", "super_admin", "content_manager"].includes(session.user.role)) {
       return NextResponse.json(
         { error: "You don't have permission to view roles" },
         { status: 403 }

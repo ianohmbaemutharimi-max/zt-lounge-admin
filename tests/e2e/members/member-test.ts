@@ -38,5 +38,5 @@ test('admin can toggle member status', async ({ page }) => {
 
   // Check that the state changed
   const toggleAfter = await firstToggle.getAttribute('checked');
-  expect(toggleAfter).toBeDifferentFrom(toggleBefore);
+  expect(toggleAfter).not.toBe(toggleBefore);
 });

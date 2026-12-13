@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAdminAuth } from '@/lib/auth/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import type { Database } from '@/types/supabase';
 import {
   fetchGoogleMapsReviews,
   extractPlaceId,
@@ -23,11 +24,11 @@ export const GET = withAdminAuth(async (request: NextRequest) => {
   const admin = getSupabaseAdmin();
 
   // 1. Fetch config from business_settings
-  const { data: settings, error: settingsError } = await admin
+  const { data: settings, error: settingsError } = (await admin
     .from('business_settings')
     .select('google_maps_reviews_url, google_reviews_api_key')
     .limit(1)
-    .maybeSingle();
+    .maybeSingle()) as any;
 
   if (settingsError) {
     return NextResponse.json(
@@ -68,12 +69,19 @@ export const GET = withAdminAuth(async (request: NextRequest) => {
     );
   }
 
-  return NextResponse.json({
-    config: {
-      google_maps_reviews_url: settings?.google_maps_reviews_url ?? '',
-      google_reviews_api_key: settings?.google_reviews_api_key ?? '',
-      place_id: extractPlaceId(settings?.google_maps_reviews_url ?? '') ?? '',
-    },
+  // Type annotation for business_settings row (matches Database type)
+type BusinessSettings = {
+  google_maps_reviews_url?: string | null;
+  google_reviews_api_key?: string | null;
+  // ... other fields omitted for brevity
+};
+
+return NextResponse.json({
+  config: {
+    google_maps_reviews_url: settings?.google_maps_reviews_url ?? '',
+    google_reviews_api_key: settings?.google_reviews_api_key ?? '',
+    place_id: extractPlaceId(settings?.google_maps_reviews_url ?? '') ?? '',
+  },
     pending: pending ?? [],
     featured: featured ?? [],
     stats: {
@@ -108,12 +116,26 @@ export const POST = withAdminAuth(async (request: NextRequest) => {
       );
     }
 
-    // 1. Save config to business_settings
-    const { error: updateError } = await admin
+    // 1. Fetch config from business_settings
+    const { data: settings, error: settingsError } = (await admin
       .from('business_settings')
+      .select('google_maps_reviews_url, google_reviews_api_key')
+      .limit(1)
+      .maybeSingle()) as any;
+
+    if (settingsError) {
+      return NextResponse.json(
+        { error: 'Failed to fetch settings' },
+        { status: 500 }
+      );
+    }
+
+    // 2. Save config to business_settings
+    const { error: updateError } = await (admin
+      .from('business_settings') as any)
       .update({
-        google_maps_reviews_url,
-        google_reviews_api_key,
+        google_maps_reviews_url: google_maps_reviews_url,
+        google_reviews_api_key: google_reviews_api_key,
         updated_at: new Date().toISOString(),
       })
       .eq('id', body.id ?? '00000000-0000-0000-0000-000000000001'); // Assume single row
@@ -140,19 +162,16 @@ export const POST = withAdminAuth(async (request: NextRequest) => {
 
       // Upsert reviews into testimonials
       if (reviews.length > 0) {
-        const { error: upsertError } = await admin
-          .from('testimonials')
-          .upsert(
-            reviews.map((r: any) => ({
-              ...r,
-              is_visible: Boolean(r.approved),
-              last_synced_at: new Date().toISOString(),
-            })),
-            {
-              onConflict: 'source,external_id',
-              ignoreDuplicates: false,
-            }
-          );
+        const { error: upsertError } = await (admin.from('testimonials') as any).upsert(
+          reviews.map((r: any) => ({
+            ...r,
+            is_visible: Boolean(r.approved),
+            last_synced_at: new Date().toISOString(),
+          } as any)),
+          {
+            onConflict: 'source,external_id',
+            ignoreDuplicates: false,
+          } as any);
 
         if (upsertError) {
           console.error('[google-reviews] Upsert failed:', upsertError);

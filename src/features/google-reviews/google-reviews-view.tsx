@@ -6,7 +6,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { MapPin, RefreshCw, Check, X, Star, ExternalLink, AlertCircle, CheckCircle2, Settings } from "lucide-react";
-import { PageHeader, Card, Button, Field, Input, Spinner, Badge } from "@/components/ui";
+import { Card, Button, Field, Input, Spinner, Badge } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { cn, timeAgo } from "@/lib/utils";
 
 export interface Review { id: string; customer_name: string; rating: number; comment: string; author_photo_url: string | null; external_url: string | null; created_at: string; approved: boolean; is_featured: boolean; }

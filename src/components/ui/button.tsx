@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
 
 export const Button = ({ className, variant, size, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { className?: string; variant?: "outline" | "ghost"; size?: "sm" | "lg" }) => {
-  const variantClass = variant === "outline" ? "border border-gold text-gold-dark hover:bg-gold/10" :
-    variant === "ghost" ? "hover:bg-panel-2 hover:text-white" :
-    "bg-gold text-gold-dark hover:bg-gold/90";
+  const variantClass = variant === "outline" ? "border border-accent-gold text-accent-gold hover:bg-accent-gold-light" :
+    variant === "ghost" ? "hover:bg-workspace-subtle hover:text-primary" :
+    "bg-accent-gold text-primary hover:bg-accent-gold-hover";
 
   const sizeClass = size === "sm" ? "h-9 py-1 px-3 text-sm" :
     size === "lg" ? "h-14 py-3 px-8" :

@@ -46,7 +46,7 @@ export const ADMIN_RESOURCES = new Set([
  * ADMIN_RESOURCES above: the repository allowlist shared with the dedicated
  * route (validateResource / WRITABLE_FIELDS) still needs them.
  */
-export const DEDICATED_ROUTE_ONLY_RESOURCES = new Set<string>([]);
+export const DEDICATED_ROUTE_ONLY_RESOURCES = new Set(["service_charges"]);
 
 /** True when a generic admin route must refuse this resource (fail closed). */
 export function isDedicatedRouteOnlyResource(resource: string): boolean {

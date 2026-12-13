@@ -12,10 +12,8 @@ export const revalidate = 0;
  * Query params:
  * - limit: number of services to return (default: 6)
  * - featured: true to only return featured services
- * - type: filter by service type (service|experience|feature)
  * - page_id: filter services owned by specific website page
  * - category_id: filter services in specific category
- * - card_type: filter by card type (navigation|information|package)
  */
 export async function GET(request: NextRequest) {
   try {
@@ -25,8 +23,6 @@ export async function GET(request: NextRequest) {
     const type = searchParams.get("type");
     const pageId = searchParams.get("page_id");    // ← NEW: Filter by page scope
     const categoryId = searchParams.get("category_id"); // ← NEW: Filter by category
-    const cardType = searchParams.get("card_type"); // ← NEW: Filter by card type
-
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -36,10 +32,9 @@ export async function GET(request: NextRequest) {
     let query = supabase
       .from("services")
       .select(
-        "id, name, slug, description, price, media_id, alt_text, type, featured, display_order, href, page_id, category_id, card_type"
+        "id, name, slug, description, price, media_id, alt_text, type, featured, display_order, href, page_id, category_id"
       )
       .eq("is_active", true)
-      .is("deleted_at", null)
       .order("display_order", { ascending: true })
       .limit(limit);
 
@@ -47,21 +42,16 @@ export async function GET(request: NextRequest) {
       query = query.eq("featured", true);
     }
 
-    if (type) {
-      query = query.eq("type", type);
-    }
-
     if (pageId) {
-      query = query.eq("page_id", pageId); // ← NEW: Page scoping filter
+      query = query.eq("page_id", pageId);
     }
 
     if (categoryId) {
-      query = query.eq("category_id", categoryId); // ← NEW: Category filtering
+      query = query.eq("category_id", categoryId);
     }
 
-    if (cardType) {
-      query = query.eq("card_type", cardType); // ← NEW: Card type filtering
-    }
+    // Note: card_type parameter removed - column doesn't exist in services table
+    // The table uses service_card_type_id (UUID FK) instead
 
     const { data, error } = await query;
 
@@ -88,7 +78,6 @@ export async function GET(request: NextRequest) {
       // Scoping fields for client-side use
       pageId: row.page_id,
       categoryId: row.category_id,
-      cardType: row.card_type,
       href: row.href,
     }));
 

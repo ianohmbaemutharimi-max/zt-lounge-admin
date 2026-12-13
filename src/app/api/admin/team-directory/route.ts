@@ -1,7 +1,7 @@
 /** @format */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "@/lib/auth/server";
+import { withSuperAdminAuth } from "@/lib/auth/server";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getInvitations } from "@/lib/team/invitations";
 
@@ -14,31 +14,16 @@ import { getInvitations } from "@/lib/team/invitations";
  * {
  *   team: TeamMember[],
  *   invitations: PendingInvitation[],
- *   currentRole: "super_admin" | "admin"
+ *   currentRole: "super_admin" | "admin" | "content_manager"
  * }
  */
-export async function GET(req: NextRequest) {
+export const GET = withSuperAdminAuth(async (req, {}, auth) => {
   try {
-    // Authenticate
-    const authResult = await getServerSession(req);
-    if (!authResult.ok) {
-      return NextResponse.json({ error: authResult.error }, { status: authResult.status });
-    }
-
-    const { session } = authResult;
-
-    // Authorization: admin and super_admin can view team directory
-    if (!["admin", "super_admin"].includes(session.user.role)) {
-      return NextResponse.json(
-        { error: "You don't have permission to view the team directory" },
-        { status: 403 }
-      );
-    }
 
     // Fetch team members from profiles table (joined with roles)
     // auth.users is NOT joinable via PostgREST (PGRST205), so we fetch
     // profiles + roles here, and auth data separately via admin client
-    const { data: profiles, error: profilesError } = await session.supabase
+    const { data: profiles, error: profilesError } = await auth.supabase
       .from("profiles")
       .select("id, user_id, full_name, role_id, role_name: roles(name), is_active, created_at")
       .order("full_name");
@@ -87,7 +72,7 @@ export async function GET(req: NextRequest) {
         auth_user_id: member.user_id,
         email: authData?.email || "",
         full_name: member.full_name,
-        role_name: roleNameString(member.role_name) as "super_admin" | "admin",
+        role_name: roleNameString(member.role_name) as "super_admin" | "admin" | "content_manager",
         is_active: member.is_active,
         last_sign_in_at: authData?.last_sign_in_at || null,
         joined_at: member.created_at,
@@ -95,7 +80,7 @@ export async function GET(req: NextRequest) {
     });
 
     // Fetch pending invitations using existing service
-    const invitationsData = await getInvitations(session.supabase, { status: "pending" });
+    const invitationsData = await getInvitations(auth.supabase, { status: "pending" });
 
     // Transform invitations to match PendingInvitation interface
     const invitations = (invitationsData || []).map((inv: any) => ({
@@ -111,15 +96,12 @@ export async function GET(req: NextRequest) {
       {
         team,
         invitations,
-        currentRole: session.user.role as "super_admin" | "admin",
+        currentRole: auth.user.role as "super_admin" | "admin" | "content_manager",
       },
       { status: 200 }
     );
   } catch (error: any) {
     console.error("[Team Directory] GET error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    throw error;
   }
-}
+});

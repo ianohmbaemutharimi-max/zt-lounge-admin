@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getSupabaseBrowser } from "@/lib/supabase/client";
+import { api } from "@/lib/api";
+import { queryKeys } from "@/lib/query-keys";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -12,18 +13,14 @@ import { toast } from "sonner";
 import { ItemEditor } from "./item-editor";
 import { ItemDisplay } from "./item-display";
 
-type ContentTable = "page_sections" | "pricing_packages" | "room_layouts" | "trust_badges" | "cross_sell_items";
+type ContentTable = "sections";
 
 const CONTENT_TABS = [
-  { id: "page_sections", label: "Page Sections", count: 6 },
-  { id: "pricing_packages", label: "Pricing", count: 6 },
-  { id: "room_layouts", label: "Room Layouts", count: 5 },
-  { id: "trust_badges", label: "Trust Badges", count: 9 },
-  { id: "cross_sell_items", label: "Cross-Sell", count: 5 },
+  { id: "sections", label: "Page Sections", count: 6 },
 ];
 
 export function ContentManager({ title, subtitle }: { title: string; subtitle: string }) {
-  const [activeTab, setActiveTab] = useState<ContentTable>("page_sections");
+  const [activeTab, setActiveTab] = useState<ContentTable>("sections");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const queryClient = useQueryClient();
@@ -31,26 +28,40 @@ export function ContentManager({ title, subtitle }: { title: string; subtitle: s
   const { data: items, isLoading } = useQuery({
     queryKey: ["content", activeTab],
     queryFn: async () => {
-      const { data, error } = await getSupabaseBrowser().from(activeTab).select("*").order("display_order", { ascending: true });
-      if (error) throw error;
-      return data;
+      const items = await api.list("sections");
+      return items;
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, updates }: { id: string; updates: any }) => getSupabaseBrowser().from(activeTab).update(updates).eq("id", id),
+    mutationFn: async ({ id, updates }: { id: string; updates: any }) => {
+      const result = await api.update("sections", id, updates);
+      // Treat write that returns no row as a failure
+      if (!result) throw new Error("Update failed: no row updated");
+      return result;
+    },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["content", activeTab] }); setEditingId(null); toast.success("Content updated"); },
     onError: () => toast.error("Update failed"),
   });
 
   const createMutation = useMutation({
-    mutationFn: async (newItem: any) => getSupabaseBrowser().from(activeTab).insert(newItem),
+    mutationFn: async (newItem: any) => {
+      const result = await api.create("sections", newItem);
+      // Treat write that returns no row as a failure
+      if (!result) throw new Error("Create failed: no row created");
+      return result;
+    },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["content", activeTab] }); setIsCreating(false); toast.success("Content created"); },
     onError: () => toast.error("Create failed"),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => getSupabaseBrowser().from(activeTab).delete().eq("id", id),
+    mutationFn: async (id: string) => {
+      const result = await api.remove("sections", id);
+      // Treat write that returns no row as a failure
+      if (!result) throw new Error("Delete failed: no row deleted");
+      return result;
+    },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["content", activeTab] }); toast.success("Content deleted"); },
     onError: () => toast.error("Delete failed"),
   });
@@ -62,7 +73,7 @@ export function ContentManager({ title, subtitle }: { title: string; subtitle: s
         <p className="text-muted-foreground">{subtitle}</p>
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v: ContentTable) => setActiveTab(v)}>
+      <Tabs value={activeTab} onValueChange={(v: string) => setActiveTab(v as any)}>
         <TabsList className="grid w-full grid-cols-6">
           {CONTENT_TABS.map((tab) => (
             <TabsTrigger key={tab.id} value={tab.id}>
@@ -86,7 +97,7 @@ export function ContentManager({ title, subtitle }: { title: string; subtitle: s
                     <CardHeader>
                       <div className="flex items-start justify-between">
                         <div className="space-y-1">
-                          <CardTitle className="text-lg">{item.title || item.package_name || item.layout_name || item.badge_name || item.info_type}</CardTitle>
+                          <CardTitle className="text-lg">{item.title}</CardTitle>
                           {item.page_id && <Badge variant="outline">{item.page_id}</Badge>}
                         </div>
                         <div className="flex gap-2">

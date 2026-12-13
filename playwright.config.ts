@@ -27,10 +27,7 @@ export default defineConfig({
     baseURL: process.env.BASE_URL || 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    // Save screenshots and artifacts into the dedicated test-results directory
-    artifacts: {
-      // Playwright writes screenshots/traces relative to test-results by default
-    },
+    //
   },
   // Global hook: capture browser console errors and failed network requests
   // for every test. Reports are written to test-results/console-network.log.

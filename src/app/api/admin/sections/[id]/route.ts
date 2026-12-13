@@ -82,14 +82,18 @@ export async function PUT(
       );
     }
 
-    // Check if user is admin or has permission to edit this section
+    // Check if user can update this section: super_admin, admin, content_manager
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('role')
       .eq('id', user.id)
       .single();
 
-    if (profileError || !profile || profile.role !== 'admin') {
+    if (
+      profileError ||
+      !profile ||
+      !['super_admin', 'admin', 'content_manager'].includes(profile.role)
+    ) {
       return NextResponse.json(
         { error: 'Insufficient permissions' },
         { status: 403 }
@@ -146,14 +150,14 @@ export async function DELETE(
       );
     }
 
-    // Check if user is admin
+    // Check if user can delete this section: super_admin only
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('role')
       .eq('id', user.id)
       .single();
 
-    if (profileError || !profile || profile.role !== 'admin') {
+    if (profileError || !profile || profile.role !== 'super_admin') {
       return NextResponse.json(
         { error: 'Insufficient permissions' },
         { status: 403 }

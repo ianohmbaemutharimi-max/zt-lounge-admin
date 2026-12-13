@@ -2,15 +2,13 @@ import { Badge } from "@/components/ui/badge";
 
 type ContentTable = 
   | "page_sections"
-  | "pricing_packages" 
   | "room_layouts"
   | "trust_badges"
-  | "cross_sell_items"
-  | "business_info";
+  | "cross_sell_items";
 
 interface ItemDisplayProps {
   item: any;
-  table: ContentTable;
+  table: string;
 }
 
 export function ItemDisplay({ item, table }: ItemDisplayProps) {

@@ -8,7 +8,8 @@ import { z } from "zod";
 import { Eye, RefreshCw, X, Plus, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { PageHeader, Button, Badge, Spinner, Modal, Field, Input } from "@/components/ui";
+import { Button, Badge, Spinner, Modal, Field, Input } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { DataTable, type Column } from "@/components/data-table";
 import { formatDate, formatKES } from "@/lib/utils";
 
@@ -243,20 +244,19 @@ export function MembersView() {
   const loading = customers.isLoading || memberships.isLoading || plans.isLoading;
 
   return (
-    <div className="space-y-6">
-      <PageHeader 
-        title="Members" 
-        subtitle="Manage customers with active memberships" 
-        actions={
-          <div className="flex items-center gap-3">
-            <div className="text-sm text-stone-400">{memberCustomers.length} member{memberCustomers.length !== 1 ? "s" : ""}</div>
-            <Button onClick={openAddMemberModal}>
-              <Plus className="mr-1.5 h-4 w-4" />
-              Add New Member
-            </Button>
-          </div>
-        } 
-      />
+    <PageLayout
+      title="Members"
+      subtitle="Manage customers with active memberships"
+      actions={
+        <div className="flex items-center gap-3">
+          <div className="text-sm text-stone-400">{memberCustomers.length} member{memberCustomers.length !== 1 ? "s" : ""}</div>
+          <Button onClick={openAddMemberModal}>
+            <Plus className="mr-1.5 h-4 w-4" />
+            Add New Member
+          </Button>
+        </div>
+      }
+    >
       {loading ? <div className="flex items-center justify-center py-12"><Spinner /></div> : <DataTable columns={columns} data={memberCustomers} />}
       <Modal open={!!viewing} onClose={() => setViewing(null)} title="Manage Membership">
         {viewing && (
@@ -394,6 +394,6 @@ export function MembersView() {
           </div>
         </div>
       </Modal>
-    </div>
+    </PageLayout>
   );
 }

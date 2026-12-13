@@ -7,7 +7,7 @@ import type { Repository } from "@/lib/repository";
  * e.g. services.page_id -> service_charges.service_id, gallery.page_id,
  * and menu_items.page_id (the canonical menu venue/scope column).
  */
-export const PAGE_SCOPED_RESOURCES = new Set(["services", "service-categories", "gallery", "menu-items", "promotions"]);
+export const PAGE_SCOPED_RESOURCES = new Set(["services", "service-categories", "gallery", "menu-items", "promotions", "sections"]);
 
 /**
  * Page-first ownership guard for a single record.
