@@ -6,7 +6,6 @@ import {
   CalendarCheck,
   Users,
   Sparkles,
-  UserRound,
   Inbox,
   Activity,
   Bell,
@@ -136,11 +135,10 @@ const data = (rawData ?? {}) as any;
         subtitle="Everything happening at ZT Lounge Meru, at a glance."
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
         <MetricCard title="Today's Bookings" value={c.todays_bookings ?? 0} icon={CalendarCheck} hint={`${c.pending_bookings ?? 0} pending overall`} />
         <MetricCard title="Total Customers" value={c.total_customers ?? 0} icon={Users} />
         <MetricCard title="Active Services" value={c.active_services ?? 0} icon={Sparkles} />
-        <MetricCard title="Staff Members" value={c.staff_members ?? 0} icon={UserRound} />
         <MetricCard title="Pending Messages" value={c.pending_messages ?? 0} icon={Inbox} />
       </div>
 

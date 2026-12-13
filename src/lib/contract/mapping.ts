@@ -103,6 +103,23 @@ const FIELD_MAPS: Record<string, Record<string, string>> = {
     replied_at: "repliedAt",
     created_at: "createdAt",
   },
+  // booking_history: maps snake_case DB columns to camelCase UI fields
+  booking_history: {
+    id: "id",
+    booking_id: "bookingId",
+    changed_by: "changedBy",
+    from_status: "fromStatus",
+    to_status: "toStatus",
+    created_at: "createdAt",
+  },
+  // booking_notes: maps snake_case DB columns to camelCase UI fields
+  booking_notes: {
+    id: "id",
+    booking_id: "bookingId",
+    author_id: "authorId",
+    note: "note",
+    created_at: "createdAt",
+  },
   // Add more resources as needed
 };
 

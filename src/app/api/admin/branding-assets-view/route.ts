@@ -1,7 +1,8 @@
 import { withAdminAuth } from "@/lib/auth/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { NextResponse } from "next/server";
 
-export const GET = withAdminAuth(async () => {
+export const GET = withAdminAuth(async (req, _context, auth) => {
   const supabase = await getSupabaseServer();
 
   // Query all asset types with their assignments
@@ -29,7 +30,7 @@ export const GET = withAdminAuth(async () => {
       .order("display_order");
 
     if (joinError) {
-      return Response.json({ error: joinError.message }, { status: 500 });
+      return NextResponse.json({ error: joinError.message }, { status: 500 });
     }
 
     // Transform the data to flat structure
@@ -45,8 +46,8 @@ export const GET = withAdminAuth(async () => {
       is_active: type.branding_assets?.[0]?.is_active || null,
     }));
 
-    return Response.json({ data: transformed });
+    return NextResponse.json({ data: transformed });
   }
 
-  return Response.json({ data });
+  return NextResponse.json({ data });
 });

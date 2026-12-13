@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -78,12 +78,12 @@ export function BookingsView() {
   const profiles = useQuery({ queryKey: queryKeys.profiles.all(), queryFn: () => api.list("profiles") });
   const notes = useQuery({
     queryKey: queryKeys["booking-notes"].all(viewing?.id),
-    queryFn: () => api.list("booking-notes"),
+    queryFn: () => api.list("booking-notes", { filter: { booking_id: viewing.id } }),
     enabled: !!viewing,
   });
   const history = useQuery({
     queryKey: queryKeys["booking-history"].all(viewing?.id),
-    queryFn: () => api.list("booking-history"),
+    queryFn: () => api.list("booking-history", { filter: { booking_id: viewing.id } }),
     enabled: !!viewing,
   });
 
@@ -136,7 +136,6 @@ export function BookingsView() {
       const today = new Date().toISOString().split("T")[0];
 
       const payload: any = {
-        booking_number: `ZT-${1000 + Date.now() % 100000}`,
         status: values.status || "pending",
         customer_id: normalizeOptionalUuid(values.customerId ?? editing?.customerId),
         service_category_id: normalizeOptionalUuid(values.serviceCategoryId),
@@ -228,6 +227,7 @@ export function BookingsView() {
     )},
     { header: "Phone", cell: (b) => <span className="text-stone-300">{safePhone(b.customerPhone)}</span> },
     { header: "Service", cell: (b) => <span className="text-stone-300">{b.serviceName}</span> },
+
     { header: "Staff", cell: (b) => <span className="text-stone-300">{b.staffName}</span> },
     { header: "Date", cell: (b) => formatDate(b.bookingDate) },
     { header: "Time", cell: (b) => `${formatTime(b.startTime)} - ${formatTime(b.endTime)}` },
@@ -333,7 +333,7 @@ export function BookingsView() {
                   <div className="space-y-1">
                     {(bookingsByDate[cell.date] ?? []).slice(0, 3).map((b: any) => (
                       <button key={b.id} onClick={() => setViewing(b)} className={cn("block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[10px]", b.status === "cancelled" ? "bg-rose-500/10 text-rose-400 line-through" : b.status === "completed" ? "bg-emerald-500/10 text-emerald-400" : "bg-gold/10 text-gold")}>
-                        {formatTime(b.startTime)} · {b.customerName}
+                        {formatTime(b.startTime)} • {b.customerName}
                       </button>
                     ))}
                     {(bookingsByDate[cell.date] ?? []).length > 3 && (

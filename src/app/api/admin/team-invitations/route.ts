@@ -17,6 +17,7 @@ import {
   normalizeEmail,
 } from "@/lib/team/invitations";
 import { getSupabaseServer } from "@/lib/supabase/server";
+import { sendEmail } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   try {
@@ -95,15 +96,37 @@ export async function POST(req: NextRequest) {
       req.headers.get("x-forwarded-for") || undefined
     );
 
-    // Queue notification/email
+    // Send the invitation email with an accept-invitation link.
+    // Link goes to the token-gated acceptance page (NOT a public signup page).
+    const acceptUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/auth/accept-invitation?token=${encodeURIComponent(result.token)}&email=${encodeURIComponent(normalizedEmail)}`;
+
+    const emailResult = await sendEmail({
+      to: normalizedEmail,
+      subject: "You've been invited to join ZT Lounge",
+      html: `
+        <h2>You've been invited to join ZT Lounge</h2>
+        <p>You have been invited to join the ZT Lounge team as a team member.</p>
+        <p><a href="${acceptUrl}" style="background:#d4a300;color:#000;padding:10px 20px;text-decoration:none;border-radius:6px;">Accept Invitation</a></p>
+        <p>Or copy this link into your browser:<br>${acceptUrl}</p>
+        <p>This invitation expires on ${new Date(result.expiresAt).toLocaleDateString()}.</p>
+      `,
+      text: `You've been invited to join ZT Lounge. Accept here: ${acceptUrl}. This invitation expires on ${new Date(result.expiresAt).toLocaleDateString()}.`,
+    });
+
+    // Also keep a queue record as a backup / audit trail
     await session.supabase.from("notification_queue").insert({
       notification_type: "team_invitation",
       recipient: normalizedEmail,
       subject: "You've been invited to join ZT Lounge",
-      message: `You have been invited to join the ZT Lounge team as a team member. Click the link in your email to accept.`,
+      message: `Accept invitation: ${acceptUrl}`,
       scheduled_at: new Date().toISOString(),
-      status: "pending",
+      status: emailResult.ok ? "sent" : "pending",
+      error_message: emailResult.error ?? null,
     });
+
+    if (!emailResult.ok) {
+      console.warn("[Team Invitations] Email send failed:", emailResult.error);
+    }
 
     return NextResponse.json(
       {

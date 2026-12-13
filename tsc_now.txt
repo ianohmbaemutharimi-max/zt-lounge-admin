@@ -1,0 +1,46 @@
+﻿
+> typecheck
+> tsc --noEmit
+
+src/app/api/admin/branding-assets-view/route.ts(4,34): error TS2345: Argument of type '() => Promise<Response>' is not assignable to parameter of type '(req: NextRequest, context: Record<string, any>, auth: SessionContext) => NextResponse<unknown> | Promise<NextResponse<unknown>>'.
+  Type 'Promise<Response>' is not assignable to type 'NextResponse<unknown> | Promise<NextResponse<unknown>>'.
+    Type 'Promise<Response>' is not assignable to type 'Promise<NextResponse<unknown>>'.
+      Type 'Response' is missing the following properties from type 'NextResponse<unknown>': cookies, [INTERNALS]
+src/features/cms/website-cms-consolidated.tsx(6,23): error TS2307: Cannot find module '@/components/ui/badge' or its corresponding type declarations.
+src/features/cms/website-cms-consolidated.tsx(7,24): error TS2307: Cannot find module '@/components/ui/button' or its corresponding type declarations.
+src/features/cms/website-cms-consolidated.tsx(8,58): error TS2307: Cannot find module '@/components/ui/card' or its corresponding type declarations.
+src/features/cms/website-cms-consolidated.tsx(9,58): error TS2307: Cannot find module '@/components/ui/tabs' or its corresponding type declarations.
+src/features/cms/website-cms-consolidated.tsx(10,16): error TS2724: '"lucide-react"' has no exported member named 'Edit2'. Did you mean 'Edit'?
+src/features/cms/website-cms-consolidated.tsx(11,23): error TS2307: Cannot find module 'sonner' or its corresponding type declarations.
+src/features/content/content-manager.tsx(6,24): error TS2307: Cannot find module '@/components/ui/button' or its corresponding type declarations.
+src/features/content/content-manager.tsx(7,58): error TS2307: Cannot find module '@/components/ui/card' or its corresponding type declarations.
+src/features/content/content-manager.tsx(8,58): error TS2307: Cannot find module '@/components/ui/tabs' or its corresponding type declarations.
+src/features/content/content-manager.tsx(9,23): error TS2307: Cannot find module '@/components/ui/badge' or its corresponding type declarations.
+src/features/content/content-manager.tsx(10,16): error TS2724: '"lucide-react"' has no exported member named 'Edit2'. Did you mean 'Edit'?
+src/features/content/content-manager.tsx(11,23): error TS2307: Cannot find module 'sonner' or its corresponding type declarations.
+src/features/content/content-manager.tsx(65,47): error TS7006: Parameter 'v' implicitly has an 'any' type.
+src/features/content/item-display.tsx(1,23): error TS2307: Cannot find module '@/components/ui/badge' or its corresponding type declarations.
+src/features/content/item-editor.tsx(2,24): error TS2307: Cannot find module '@/components/ui/button' or its corresponding type declarations.
+src/features/content/item-editor.tsx(3,23): error TS2307: Cannot find module '@/components/ui/input' or its corresponding type declarations.
+src/features/content/item-editor.tsx(4,26): error TS2307: Cannot find module '@/components/ui/textarea' or its corresponding type declarations.
+src/features/content/item-editor.tsx(5,23): error TS2307: Cannot find module '@/components/ui/label' or its corresponding type declarations.
+src/features/content/item-editor.tsx(19,53): error TS7006: Parameter 'p' implicitly has an 'any' type.
+src/features/content/item-editor.tsx(102,96): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/features/content/item-editor.tsx(106,77): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/features/content/item-editor.tsx(123,89): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/features/content/item-editor.tsx(127,47): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/features/customers/customers-view.tsx(22,13): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(values: readonly ["manual", "website", "phone", "walk-in", "referral"], params?: string | { error?: string | $ZodErrorMap<$ZodIssueInvalidValue<unknown>> | undefined; message?: string | undefined; } | undefined): ZodEnum<...>', gave the following error.
+    Object literal may only specify known properties, and 'errorMap' does not exist in type '{ error?: string | $ZodErrorMap<$ZodIssueInvalidValue<unknown>> | undefined; message?: string | undefined; }'.
+  Overload 2 of 2, '(entries: Readonly<Record<string, EnumValue>>, params?: string | { error?: string | $ZodErrorMap<$ZodIssueInvalidValue<unknown>> | undefined; message?: string | undefined; } | undefined): ZodEnum<...>', gave the following error.
+    Argument of type 'string[]' is not assignable to parameter of type 'Readonly<Record<string, EnumValue>>'.
+      Index signature for type 'string' is missing in type 'string[]'.
+src/features/customers/customers-view.tsx(50,40): error TS2322: Type 'Resolver<{ full_name: string; email: string; phone: string; source: "phone" | "manual" | "website" | "walk-in" | "referral"; phone_normalized?: string | undefined; visit_count?: number | undefined; notes?: string | undefined; }, any, { ...; }>' is not assignable to type 'Resolver<{ full_name: string; email: string; phone: string; phone_normalized: string; visit_count: number; source: "phone" | "manual" | "website" | "walk-in" | "referral"; notes?: string | undefined; }, any, { ...; }>'.
+  Types of parameters 'options' and 'options' are incompatible.
+    Type 'ResolverOptions<{ full_name: string; email: string; phone: string; phone_normalized: string; visit_count: number; source: "phone" | "manual" | "website" | "walk-in" | "referral"; notes?: string | undefined; }>' is not assignable to type 'ResolverOptions<{ full_name: string; email: string; phone: string; source: "phone" | "manual" | "website" | "walk-in" | "referral"; phone_normalized?: string | undefined; visit_count?: number | undefined; notes?: string | undefined; }>'.
+      Type 'string | undefined' is not assignable to type 'string'.
+        Type 'undefined' is not assignable to type 'string'.
+src/features/customers/customers-view.tsx(338,62): error TS2345: Argument of type 'TFieldValues' is not assignable to parameter of type '{ full_name: string; email: string; phone: string; phone_normalized: string; visit_count: number; source: "phone" | "manual" | "website" | "walk-in" | "referral"; notes?: string | undefined; }'.
+  Type 'FieldValues' is missing the following properties from type '{ full_name: string; email: string; phone: string; phone_normalized: string; visit_count: number; source: "phone" | "manual" | "website" | "walk-in" | "referral"; notes?: string | undefined; }': full_name, email, phone, phone_normalized, and 2 more.
+src/features/google-reviews/google-reviews-view.tsx(12,11): error TS2395: Individual declarations in merged declaration 'Review' must be all exported or all local.
+src/features/google-reviews/google-reviews-view.tsx(27,18): error TS2395: Individual declarations in merged declaration 'Review' must be all exported or all local.

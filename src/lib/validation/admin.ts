@@ -12,11 +12,7 @@ export const ADMIN_RESOURCES = new Set([
   "service-categories",
   "menu-items",
   "menu-categories",
-  "staff",
-  "staff-availability",
-  "staff-leave",
   "gallery",
-  "file-uploads",
   "media_assets",
   "testimonials",
   "contact-messages",
@@ -25,13 +21,10 @@ export const ADMIN_RESOURCES = new Set([
   "hero-slides",
   "website-pages",
   "business-settings",
-  "system-settings",
   "notifications",
   "activity-logs",
-  "business-closures",
   "profiles",
   "roles",
-  "service_charges",
   "membership-plans",
   "membership-plan-benefits",
   "customer-memberships",
@@ -53,7 +46,7 @@ export const ADMIN_RESOURCES = new Set([
  * ADMIN_RESOURCES above: the repository allowlist shared with the dedicated
  * route (validateResource / WRITABLE_FIELDS) still needs them.
  */
-export const DEDICATED_ROUTE_ONLY_RESOURCES = new Set(["service_charges"]);
+export const DEDICATED_ROUTE_ONLY_RESOURCES = new Set<string>([]);
 
 /** True when a generic admin route must refuse this resource (fail closed). */
 export function isDedicatedRouteOnlyResource(resource: string): boolean {
@@ -66,7 +59,6 @@ export function isDedicatedRouteOnlyResource(resource: string): boolean {
 // ============================================================
 export const ORDERABLE_COLUMNS: Record<string, string[]> = {
   bookings: ["booking_date", "start_time", "end_time", "status", "created_at", "updated_at"],
-  service_charges: ["name", "price", "sort_order", "status", "created_at", "updated_at"],
   "booking-history": ["created_at"],
   "booking-notes": ["created_at"],
   customers: ["full_name", "email", "created_at", "updated_at"],
@@ -77,11 +69,7 @@ export const ORDERABLE_COLUMNS: Record<string, string[]> = {
   package_cards: ["name", "price", "display_order", "created_at", "updated_at"],
   "menu-items": ["name", "price", "display_order", "created_at"],
   "menu-categories": ["name", "display_order", "created_at"],
-  staff: ["full_name", "email", "position", "created_at", "updated_at"],
-  "staff-availability": ["weekday", "start_time", "end_time"],
-  "staff-leave": ["start_date", "end_date", "created_at"],
   gallery: ["title", "category", "display_order", "created_at", "updated_at"],
-  "file-uploads": ["bucket", "created_at"],
   testimonials: ["display_order", "created_at", "updated_at"],
   "contact-messages": ["full_name", "status", "created_at"],
   faqs: ["question", "display_order", "created_at", "updated_at"],
@@ -89,10 +77,8 @@ export const ORDERABLE_COLUMNS: Record<string, string[]> = {
   "hero-slides": ["display_order", "created_at", "updated_at"],
   "website-pages": ["page_key", "title", "created_at", "updated_at"],
   "business-settings": ["business_name", "created_at", "updated_at"],
-  "system-settings": ["created_at", "updated_at"],
   notifications: ["type", "is_read", "created_at"],
   "activity-logs": ["action", "created_at"],
-  "business-closures": ["closure_date", "created_at"],
   profiles: ["full_name", "created_at", "updated_at"],
   roles: ["name", "created_at"],
   "membership-plans": ["name", "display_order", "annual_price", "created_at", "updated_at"],
@@ -110,7 +96,6 @@ export const SEARCHABLE_FIELDS: Record<string, string[]> = {
   "service-categories": ["name", "description"],
   "menu-items": ["name", "description", "category"],
   "menu-categories": ["name", "description"],
-  staff: ["full_name", "email", "position"],
   gallery: ["title", "category", "description"],
   testimonials: ["customer_name", "comment"],
   "contact-messages": ["full_name", "email", "message"],
@@ -130,11 +115,9 @@ export const FILTERABLE_FIELDS: Record<string, string[]> = {
   bookings: ["status", "booking_date", "customer_id", "created_by"],
   customers: ["is_active", "gender"],
     services: ["category_id", "is_active", "featured", "page_id", "card_type", "type"],
-  service_charges: ["status"],
   "service-categories": ["is_active"],
   "menu-items": ["category_id", "is_active", "is_featured", "page_id"],
   "menu-categories": ["is_active"],
-  staff: ["is_active", "position"],
   gallery: ["is_active", "is_featured", "category", "page_id", "type"],
   testimonials: ["is_featured", "is_visible", "page_id"],
   "contact-messages": ["status"],

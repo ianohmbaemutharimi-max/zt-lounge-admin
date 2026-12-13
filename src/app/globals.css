@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
-@theme {
+/* ==========================================================================
+   DESIGN SYSTEM — Global Tokens
+   Preserves existing variable names and Tailwind compatibility.
+   ========================================================================== */
+
+/* --- Colour Tokens --- */
+/* Preserved existing tokens (never modify) */
+:root {
+  /* Preserved existing tokens (never modify) */
   --color-ink: #090909;
   --color-panel: #171717;
   --color-panel-2: #1f1f1f;
@@ -8,17 +16,143 @@
   --color-gold: #d4af37;
   --color-gold-soft: #e8cc6a;
   --color-muted: #9a9a9a;
+
+  /* Extended palette — deep charcoal surfaces, warm neutrals */
+  --bg: #0a0a0f;
+  --bg-subtle: #12121a;
+  --card: #1a1a24;
+  --border: #2a2a3a;
+  --ink: #f5f5f4;
+  --muted: #9aa0a6;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --destructive: #ef4444;
+  --information: #3b82f6;
 }
 
+/* --- Typography --- */
+/* Font inheritance from Tailwind; no new fonts introduced */
 html {
-  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  background: var(--color-ink);
-  color: #f5f5f4;
+  font-family: inherit;
+  line-height: calc(1 + 0.5 / var(--font-scale, 16));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* --- Surface Styling --- */
+.border-border {
+  border-color: var(--border);
+}
+
+.border-panel {
+  border-color: var(--color-panel);
+}
+
+.border-panel-2 {
+  border-color: var(--color-panel-2);
+}
+
+.border-gold {
+  border-color: var(--color-gold);
+}
+
+.rounded-sm {
+  border-radius: 0.125rem;
+}
+
+.rounded-md {
+  border-radius: 0.375rem;
+}
+
+.rounded-lg {
+  border-radius: 0.5rem;
+}
+
+/* Shadow scale */
+.shadow-sm {
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+.shadow-md {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+.shadow-lg {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+.shadow-gold {
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.15);
+}
+
+/* --- Interactive States --- */
+/* Hover — only on non-disabled elements */
+.hover\:bg-bg-subtle:hover {
+  background-color: var(--bg-subtle);
+}
+.hover\:border-gold:hover {
+  border-color: var(--color-gold);
+}
+.hover\:text-gold:hover {
+  color: var(--color-gold);
+}
+.hover\:text-muted:hover {
+  color: var(--muted);
+}
+
+/* Focus-visible — preserve keyboard focus */
+.focus-visible\:outline-none:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.focus-visible\:ring-2:focus-visible {
+  ring: 2 var(--color-gold);
+}
+.focus-visible\:ring-offset-2:focus-visible {
+  ring-offset: 2px;
+}
+
+/* Active */
+.active\:bg-darker:active {
+  background-color: #0d0d12;
+}
+
+/* Disabled */
+.disabled\:opacity-50:disabled {
+  opacity: 0.5;
+}
+
+/* --- Accessibility --- */
+.skip-link {
+  position: absolute;
+  inset: 0;
+  z-index: -999;
+  overflow: hidden;
+  padding: 2rem;
+  color: var(--color-ink);
+  background: var(--color-gold);
+  width: fit-content;
+  margin: 0 auto;
+}
+.skip-link:focus {
+  z-index: 9999;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --- Browser Refinement --- */
+/* Preserve existing scrollbar styling */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -34,8 +168,116 @@ body {
   background: #3d3d3d;
 }
 
+/* Preserve date and time picker styling */
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator {
   filter: invert(0.7) sepia(0.4) saturate(3) hue-rotate(5deg);
   cursor: pointer;
+}
+
+/* ==========================================================================
+   Tailwind Theme Extensions (v4 compatible)
+   Maps existing CSS variables to Tailwind utility names.
+   ========================================================================== */
+
+@theme {
+  /* Preserved existing theme mappings (never remove) */
+  --color-ink: #090909;
+  --color-panel: #171717;
+  --color-panel-2: #1f1f1f;
+  --color-edge: #2a2a2a;
+  --color-gold: #d4af37;
+  --color-gold-soft: #e8cc6a;
+  --color-muted: #9a9a9a;
+
+  /* Extended theme tokens */
+  --color-bg: #0a0a0f;
+  --color-bg-subtle: #12121a;
+  --color-card: #1a1a24;
+  --color-border: #2a2a3a;
+  --color-ink-text: #f5f5f4;
+  --color-muted-text: #9aa0a6;
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-destructive: #ef4444;
+  --color-information: #3b82f6;
+}
+
+/* Utility mappings — these MUST match CSS variable names */
+@layer utilities {
+  .bg-ink {
+    background-color: var(--color-ink);
+  }
+  .bg-panel {
+    background-color: var(--color-panel);
+  }
+  .bg-panel-2 {
+    background-color: var(--color-panel-2);
+  }
+  .bg-edge {
+    background-color: var(--color-edge);
+  }
+  .bg-gold {
+    background-color: var(--color-gold);
+  }
+  .bg-gold-soft {
+    background-color: var(--color-gold-soft);
+  }
+  .bg-bg {
+    background-color: var(--color-bg);
+  }
+  .bg-bg-subtle {
+    background-color: var(--color-bg-subtle);
+  }
+  .bg-card {
+    background-color: var(--color-card);
+  }
+
+  .text-ink {
+    color: var(--color-ink);
+  }
+  .text-panel {
+    color: var(--color-panel);
+  }
+  .text-muted {
+    color: var(--color-muted);
+  }
+  .text-gold {
+    color: var(--color-gold);
+  }
+  .text-gold-soft {
+    color: var(--color-gold-soft);
+  }
+  .text-muted-foreground {
+    color: var(--muted);
+  }
+  .text-success {
+    color: var(--success);
+  }
+  .text-warning {
+    color: var(--warning);
+  }
+  .text-destructive {
+    color: var(--destructive);
+  }
+  .text-information {
+    color: var(--information);
+  }
+
+  .border-border {
+    border-color: var(--border);
+  }
+  .border-gold {
+    border-color: var(--color-gold);
+  }
+  .border-panel {
+    border-color: var(--color-panel);
+  }
+  .border-panel-2 {
+    border-color: var(--color-panel-2);
+  }
+
+  .shadow-gold {
+    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.15);
+  }
 }

@@ -41,32 +41,15 @@ export const RESOURCE_CONFIG: Record<string, {
     searchFields: ["name", "description"],
     defaultSort: { column: "display_order", ascending: true },
   },
-  staff: {
-    table: "staff",
-    searchFields: ["full_name", "email", "position"],
-    defaultSort: { column: "created_at", ascending: false },
-  },
-  "staff-availability": {
-    table: "staff_availability",
-    defaultSort: { column: "weekday", ascending: true },
-  },
-  "staff-leave": {
-    table: "staff_leave",
-    defaultSort: { column: "start_date", ascending: false },
-  },
   gallery: {
     table: "gallery",
     searchFields: ["title", "category", "description"],
     defaultSort: { column: "display_order", ascending: true },
   },
-   "file-uploads": {
-     table: "file_uploads",
-     defaultSort: { column: "created_at", ascending: false },
-   },
-   media_assets: {
-     table: "media_assets",
-     defaultSort: { column: "created_at", ascending: false },
-   },
+  media_assets: {
+    table: "media_assets",
+    defaultSort: { column: "created_at", ascending: false },
+  },
    testimonials: {
     table: "testimonials",
     searchFields: ["customer_name", "comment"],
@@ -99,9 +82,6 @@ export const RESOURCE_CONFIG: Record<string, {
   "business-settings": {
     table: "business_settings",
   },
-  "system-settings": {
-    table: "system_settings",
-  },
   notifications: {
     table: "notifications",
     defaultSort: { column: "created_at", ascending: false },
@@ -109,10 +89,6 @@ export const RESOURCE_CONFIG: Record<string, {
   "activity-logs": {
     table: "activity_logs",
     defaultSort: { column: "created_at", ascending: false },
-  },
-  "business-closures": {
-    table: "business_closures",
-    defaultSort: { column: "closure_date", ascending: true },
   },
   profiles: {
     table: "profiles",
@@ -137,11 +113,6 @@ export const RESOURCE_CONFIG: Record<string, {
     table: "customer_memberships",
     searchFields: ["member_number", "customer_id"],
     defaultSort: { column: "registered_at", ascending: false },
-  },
-  "service-charges": {
-    table: "service_charges",
-    searchFields: ["name"],
-    defaultSort: { column: "sort_order", ascending: true },
   },
   branding: {
     table: "branding",

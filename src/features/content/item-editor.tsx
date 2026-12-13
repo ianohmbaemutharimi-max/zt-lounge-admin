@@ -16,7 +16,7 @@ interface ItemEditorProps {
 
 export function ItemEditor({ item, table, onSave, onCancel }: ItemEditorProps) {
   const [formData, setFormData] = useState(item || {});
-  const update = (k: string, v: any) => setFormData(p => ({ ...p, [k]: v }));
+  const update = (k: string, v: any) => setFormData((p: any) => ({ ...p, [k]: v }));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,7 +45,7 @@ export function ItemEditor({ item, table, onSave, onCancel }: ItemEditorProps) {
   );
 }
 
-function getFields(table: ContentTable): any[] {
+function getFields(table: ContentTable): { key: string; label: string; type: string; placeholder?: string; rows?: number; step?: number; options?: string[] }[] {
   const common = [
     { key: "display_order", label: "Display Order", type: "number", placeholder: 0 },
     { key: "is_active", label: "Status", type: "select", options: ["true", "false"], placeholder: "true" }
@@ -94,7 +94,7 @@ function getFields(table: ContentTable): any[] {
   return [...common, ...tableFields[table] || []];
 }
 
-function renderFieldInput(field: any, value: any, update: any, formData: any) {
+function renderFieldInput(field: { key: string; label: string; type: string; placeholder?: string | undefined; step?: number | undefined; options?: string[] | undefined; rows?: number | undefined }, value: any, update: (k: string, v: any) => void, formData: any) {
   const val = value ?? field.placeholder;
   switch (field.type) {
     case "textarea":
@@ -108,7 +108,7 @@ function renderFieldInput(field: any, value: any, update: any, formData: any) {
     case "select":
       return (
         <select className="w-full rounded-md border border-input bg-background px-3 py-2" value={val} onChange={(e) => update(field.key, e.target.value)}>
-          {field.options.map((opt: string) => <option key={opt} value={opt}>{opt}</option>)}
+          {field.options?.map((opt: string) => <option key={opt} value={opt}>{opt}</option>)}
         </select>
       );
     case "checkbox":
@@ -124,7 +124,7 @@ function renderFieldInput(field: any, value: any, update: any, formData: any) {
       );
     default:
       return (
-        <Input value={value || ""} onChange={(e) => update(field.key, e.target.value)} placeholder={field.placeholder} rows={field.rows || 1} />
+        <Input value={value || ""} onChange={(e) => update(field.key, e.target.value)} placeholder={field.placeholder} />
       );
   }
 }

@@ -18,10 +18,8 @@ const customerSchema = z.object({
   email: z.string().email("Invalid email").or(z.literal("")),
   phone: z.string().min(7, "Phone is required"),
   phone_normalized: z.string().default(""),
-  visit_count: z.number().optional().default(0),
-  source: z.enum(["manual", "website", "phone", "walk-in", "referral"], {
-    errorMap: (issue: ZodIssue) => ({ message: "Invalid source value. Must be one of: manual, website, phone, walk-in, referral" }),
-  }),
+  visit_count: z.number().default(0),
+  source: z.enum(["manual", "website", "phone", "walk-in", "referral"]),
   notes: z.string().optional(),
 });
 type CustomerForm = z.infer<typeof customerSchema>;
@@ -47,7 +45,7 @@ export function CustomersView() {
   const memberships = useQuery({ queryKey: queryKeys["customer-memberships"].all(), queryFn: () => api.list("customer-memberships", { limit: 100, orderBy: "created_at", ascending: false }) });
   const plans = useQuery({ queryKey: queryKeys["membership-plans"].all(), queryFn: () => api.list("membership-plans") });
 
-  const form = useForm<CustomerForm>({ resolver: zodResolver(customerSchema) });
+  const form = useForm({ resolver: zodResolver(customerSchema) });
 
   const save = useMutation({
     mutationFn: (v: CustomerForm) => {
@@ -335,7 +333,7 @@ export function CustomersView() {
 
       {/* Form */}
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? "Edit Customer" : "Add Customer"}>
-        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} className="space-y-4">
+        <form onSubmit={form.handleSubmit((v: CustomerForm) => save.mutate(v))} className="space-y-4">
           <Field label="Full Name" error={form.formState.errors.full_name?.message}>
             <Input placeholder="e.g. Alice Nkatha" {...form.register("full_name")} />
           </Field>

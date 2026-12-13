@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit2, Trash2 } from "lucide-react";
+import { Plus, Edit, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ItemEditor } from "./item-editor";
 import { ItemDisplay } from "./item-display";
@@ -62,7 +62,7 @@ export function ContentManager({ title, subtitle }: { title: string; subtitle: s
         <p className="text-muted-foreground">{subtitle}</p>
       </div>
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ContentTable)}>
+      <Tabs value={activeTab} onValueChange={(v: ContentTable) => setActiveTab(v)}>
         <TabsList className="grid w-full grid-cols-6">
           {CONTENT_TABS.map((tab) => (
             <TabsTrigger key={tab.id} value={tab.id}>
@@ -90,7 +90,7 @@ export function ContentManager({ title, subtitle }: { title: string; subtitle: s
                           {item.page_id && <Badge variant="outline">{item.page_id}</Badge>}
                         </div>
                         <div className="flex gap-2">
-                          <Button variant="ghost" size="sm" onClick={() => setEditingId(item.id)}><Edit2 className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="sm" onClick={() => setEditingId(item.id)}><Edit className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="sm" onClick={() => { if (confirm("Delete item?")) deleteMutation.mutate(item.id); }}><Trash2 className="h-4 w-4" /></Button>
                         </div>
                       </div>

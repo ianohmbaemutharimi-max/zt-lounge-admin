@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Edit2, Trash2 } from "lucide-react";
+import { Plus, Edit, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ItemEditor } from "../content/item-editor";
 import { ItemDisplay } from "../content/item-display";
@@ -131,7 +131,7 @@ export function WebsiteCms() {
                             </div>
                             <div className="flex gap-2">
                               <Button variant="ghost" size="sm" onClick={() => setEditingId(item.id)}>
-                                <Edit2 className="h-4 w-4" />
+                                <Edit className="h-4 w-4" />
                               </Button>
                               <Button variant="ghost" size="sm" onClick={() => {
                                 if (confirm("Delete this item?")) deleteMutation.mutate(item.id);

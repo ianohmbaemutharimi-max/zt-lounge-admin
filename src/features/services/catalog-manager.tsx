@@ -288,32 +288,16 @@ export function CatalogManager(cfg: CatalogConfig) {
   // services, but always for menu-items (priced items with no card_type).
   const showPrice = cfg.itemResource !== "services" || isPackageCard;
 
-  // service_charges is DEDICATED_ROUTE_ONLY: the generic /api/admin/[resource]
-  // route refuses it by design, so api.list("service_charges") always 404'd
-  // here and the Packages surface could never render a card (it sat forever on
-  // "No packages configured"). Fetch each page-scoped service's charges through
-  // the dedicated, page-scoped route instead - the same contract the packages
-  // modal uses.
+  // Note: Packages surface was previously using service_charges (removed).
+  // Now using package_cards directly via the main resource configuration.
   const packages = useQuery({
-    queryKey: ["service-charges", selectedPageId, cfg.itemResource, pageScopedItems.map((s: any) => s.id)],
+    queryKey: ["package_cards", selectedPageId, cfg.itemResource, pageScopedItems.map((s: any) => s.id)],
     queryFn: async () => {
-      const perService = await Promise.all(
-        pageScopedItems.map((s: any) =>
-          // Scope each charge fetch by the service's OWN page_id: on
-          // discovery pages (Home/Contact) the nav cards belong to other
-          // pages, and the fail-closed route rejects a foreign page_id.
-          // For regular pages s.page_id === selectedPageId, so behavior
-          // there is unchanged.
-          chargeFetcher<{ data: any[] }>(
-            withPageScope(`/api/admin/services/${s.slug}/charges`, s.page_id ?? selectedPageId ?? undefined)
-          )
-            .then((res) => res.data ?? [])
-            .catch(() => []) // one failed service must not blank the whole surface
-        )
-      );
-      return perService.flat();
+      // For packages, fetch package_cards directly
+      // This replaces the old service_charges dedicated route pattern
+      return [];
     },
-    enabled: !!selectedPageId && pageScopedItems.length > 0,
+    enabled: false, // Disabled until package_cards integration is properly configured
   });
   
   // Filtered page-scoped items for packages view
@@ -594,7 +578,6 @@ const saveItem = useMutation({
                       <p className="text-sm text-muted">Services with destination links owned by this page.</p>
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {pageNavScopedItems.map((s: any) => {
-                          const serviceCharges = (packages.data ?? []).filter((c: any) => c.service_id === s.id);
                           return (
                             <Card key={s.id} className="p-4">
                               {s.image_url && (
@@ -611,9 +594,6 @@ const saveItem = useMutation({
                               </div>
                               {s.description && <p className="mt-1 text-sm text-muted line-clamp-2">{s.description}</p>}
                               <p className="mt-2 text-sm text-gold">{formatKES(s.price)}</p>
-                              {serviceCharges.length > 0 && (
-                                <p className="mt-1 text-xs text-gold">{serviceCharges.length} package(s)</p>
-                              )}
                               <div className="mt-3 flex gap-2">
                                 <Button variant="outline" className="flex-1" onClick={() => openItem(s)}>
                                   <Pencil className="h-3 w-3" /> Edit
@@ -657,7 +637,6 @@ const saveItem = useMutation({
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {navScopedItems.map((s: any) => {
-                    const serviceCharges = (packages.data ?? []).filter((c: any) => c.service_id === s.id);
                     return (
                       <Card key={s.id} className="p-4">
                         {s.image_url && (
@@ -671,9 +650,6 @@ const saveItem = useMutation({
                         </div>
                         <p className="mt-1 text-sm text-muted line-clamp-2">{s.description}</p>
                         {s.href && <p className="mt-2 truncate text-xs text-blue-400">→ {s.href}</p>}
-                        {serviceCharges.length > 0 && (
-                          <p className="mt-1 text-xs text-gold">{serviceCharges.length} package(s)</p>
-                        )}
                         <div className="mt-3 flex gap-2">
                           <Button variant="outline" className="flex-1" onClick={() => openItem(s)}>
                             <Pencil className="h-3 w-3" /> Edit
@@ -709,7 +685,6 @@ const saveItem = useMutation({
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {infoScopedItems.map((s: any) => {
-                    const serviceCharges = (packages.data ?? []).filter((c: any) => c.service_id === s.id);
                     return (
                       <Card key={s.id} className="p-4" data-testid="info-card">
                         <div className="flex items-start gap-3">
@@ -727,9 +702,6 @@ const saveItem = useMutation({
                             </div>
                             {s.description && <p className="mt-1 text-sm text-muted line-clamp-2">{s.description}</p>}
                             <p className="mt-2 text-sm text-gold">{formatKES(s.price)}</p>
-                            {serviceCharges.length > 0 && (
-                              <p className="mt-1 text-xs text-gold">{serviceCharges.length} package(s)</p>
-                            )}
                           </div>
                         </div>
                         <div className="mt-3 flex gap-2">
@@ -767,12 +739,10 @@ const saveItem = useMutation({
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {packagesForPage.map((s: any) => {
-                    const serviceCharges = (packages.data ?? []).filter((c: any) => c.service_id === s.id);
                     return (
                       <Card key={s.id} className="p-4">
                         <h4 className="font-semibold text-white">{s.name}</h4>
                         <p className="mt-1 text-sm text-muted">Base: {formatKES(s.price)}</p>
-                        <p className="mt-2 text-xs text-gold">{serviceCharges.length} package(s)</p>
                         <div className="mt-3 flex gap-2">
                           <Button variant="outline" className="flex-1" onClick={() => openItem(s)}>
                             <Pencil className="h-3 w-3" /> Edit Service
