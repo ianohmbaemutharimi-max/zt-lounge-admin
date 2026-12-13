@@ -1,8 +1,7 @@
 /** @format */
 
-
 /**
- * Admin Profiles API
+ * Admin Profiles API - Migrated to use withAdminRoute
  * GET /api/admin/profiles - List all members with roles/status
  * POST /api/admin/profiles - Create a profile with a role (super_admin only)
  *
@@ -10,8 +9,10 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireSuperAdmin, withSuperAdminAuth } from "@/lib/auth/server";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { createGetHandler, createPostHandler } from "@/lib/api/handler";
+import { dbSelect, dbInsert } from "@/lib/api/db";
+import { ProfileCreateSchema } from "@/lib/validation/schemas/profiles";
+import { createAdminSupabaseClient } from "@/lib/api/db";
 
 interface ProfileMember {
   profile_id: string;
@@ -24,10 +25,14 @@ interface ProfileMember {
   joined_at: string | null;
 }
 
-export const GET = withSuperAdminAuth(async (req, {}, auth) => {
+/**
+ * GET /api/admin/profiles
+ * List all members with roles/status (super_admin only)
+ */
+export const GET = createGetHandler("profiles", async (req, {}, session) => {
   try {
     // Fetch profiles joined with roles (RLS lets admins read all)
-    const { data: profiles, error: profilesError } = await auth.supabase
+    const { data: profiles, error: profilesError } = await session.supabase
       .from("profiles")
       .select(
         `id, user_id, full_name, role_id, is_active, created_at, updated_at,
@@ -45,7 +50,7 @@ export const GET = withSuperAdminAuth(async (req, {}, auth) => {
 
     // Enrich with email + last_sign_in_at from auth.users via admin client
     // (auth.users is not joinable via PostgREST — established pattern from team-directory)
-    const adminClient = await getSupabaseAdmin();
+    const adminClient = createAdminSupabaseClient();
     let authUserMap: Record<string, { email: string | null; last_sign_in_at: string | null }> = {};
 
     try {
@@ -84,38 +89,24 @@ export const GET = withSuperAdminAuth(async (req, {}, auth) => {
     return NextResponse.json({ data: members }, { status: 200 });
   } catch (error: any) {
     console.error("[Profiles API] GET error:", error);
-    throw error;
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
   }
 });
 
 /**
  * POST /api/admin/profiles
- * Create a new profile with an explicit role assignment.
- * Only super_admin can add a role to a new profile.
+ * Create a new profile with an explicit role assignment (super_admin only)
  */
-export const POST = withSuperAdminAuth(async (req, {}, auth) => {
-  const result = await requireSuperAdmin(req);
-
-  if (!result.ok) {
-    return NextResponse.json(
-      { error: result.error },
-      { status: result.status }
-    );
-  }
+export const POST = createPostHandler("profiles", ProfileCreateSchema, async (req, {}, session, data) => {
   try {
-    const admin = await getSupabaseAdmin();
-    const body = await req.json();
-    const { user_id, full_name, role_id, is_active } = body;
-
-    if (!user_id || !role_id) {
-      return NextResponse.json(
-        { error: "user_id and role_id are required" },
-        { status: 400 }
-      );
-    }
+    const adminClient = createAdminSupabaseClient();
+    const { user_id, full_name, role_id, is_active } = data;
 
     // Validate the role exists
-    const { data: role, error: roleError } = await admin
+    const { data: role, error: roleError } = await adminClient
       .from("roles")
       .select("id, name")
       .eq("id", role_id)
@@ -129,7 +120,7 @@ export const POST = withSuperAdminAuth(async (req, {}, auth) => {
     }
 
     // Check for existing profile for this user
-    const { data: existing } = await admin
+    const { data: existing } = await adminClient
       .from("profiles")
       .select("id")
       .eq("user_id", user_id)
@@ -142,17 +133,19 @@ export const POST = withSuperAdminAuth(async (req, {}, auth) => {
       );
     }
 
-    const { data, error } = await admin
-      .from("profiles")
-      .insert({
-        id: user_id, // use auth user id as profile id (matches auth.uid())
-        user_id,
-        full_name: full_name ?? null,
-        role_id,
-        is_active: is_active ?? true,
-      })
-      .select()
-      .single();
+    const { data: createdProfile, error } = await dbInsert(() =>
+      adminClient
+        .from("profiles")
+        .insert({
+          id: user_id, // use auth user id as profile id (matches auth.uid())
+          user_id,
+          full_name: full_name ?? null,
+          role_id,
+          is_active: is_active ?? true,
+        })
+        .select()
+        .single()
+    );
 
     if (error) {
       console.error("[Profiles API] POST error:", error);
@@ -162,9 +155,12 @@ export const POST = withSuperAdminAuth(async (req, {}, auth) => {
       );
     }
 
-    return NextResponse.json({ data }, { status: 201 });
+    return NextResponse.json({ data: createdProfile }, { status: 201 });
   } catch (error: any) {
     console.error("[Profiles API] POST error:", error);
-    throw error;
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
   }
 });
