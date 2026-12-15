@@ -18,15 +18,13 @@ import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseServerReadOnly } from "@/lib/supabase/server";
+import { isAllowed, Role, Action } from "@/lib/validation/roles";
 
 /** Admin role names that are allowed to access the dashboard. */
 export const ADMIN_ROLES = ["super_admin", "admin"] as const;
 
-/** Content manager roles that can manage gallery, testimonials, and uploads. */
-export const CONTENT_MANAGER_ROLES = ["super_admin", "admin"] as const;
-
 /** All role names that grant employee-level access. */
-export const EMPLOYEE_ROLES = ["super_admin", "admin"] as const;
+export const ALL_ROLES = ["super_admin", "admin", "content_manager"] as const;
 
 /**
  * Shape of the authenticated session context returned by getServerSession.
@@ -192,24 +190,44 @@ export async function requireAuth(req?: NextRequest): Promise<AuthResult> {
 }
 
 /**
- * Require an authenticated user with an admin role.
+ * Require an authenticated user with content access.
+ * Allows all three roles: super_admin, admin, and content_manager.
  *
  * @param req - Optional NextRequest (omit for server components)
- * @param allowedRoles - Optional override for allowed roles (defaults to ADMIN_ROLES)
  * @returns AuthResult with session context or an error.
  */
-export async function requireAdmin(
-  req?: NextRequest,
-  allowedRoles: readonly string[] = ADMIN_ROLES
-): Promise<AuthResult> {
+export async function requireContentAccess(req?: NextRequest): Promise<AuthResult> {
   const result = await getServerSession(req);
 
   if (!result.ok) {
     return result;
   }
 
-  if (!allowedRoles.includes(result.session.user.role)) {
-    return { ok: false, error: "Forbidden", status: 403 };
+  // All three roles have content access
+  if (!ALL_ROLES.includes(result.session.user.role as typeof ALL_ROLES[number])) {
+    return { ok: false, error: "Content access required", status: 403 };
+  }
+
+  return result;
+}
+
+/**
+ * Require an authenticated user with an admin role.
+ * Allows super_admin and admin only.
+ *
+ * @param req - Optional NextRequest (omit for server components)
+ * @returns AuthResult with session context or an error.
+ */
+export async function requireAdmin(req?: NextRequest): Promise<AuthResult> {
+  const result = await getServerSession(req);
+
+  if (!result.ok) {
+    return result;
+  }
+
+  // Only super_admin and admin have admin access
+  if (!ADMIN_ROLES.includes(result.session.user.role as typeof ADMIN_ROLES[number])) {
+    return { ok: false, error: "Admin access required", status: 403 };
   }
 
   return result;
@@ -225,11 +243,23 @@ export async function requireAdmin(
  * hiding nav items alone is NOT sufficient.
  */
 export async function requireSuperAdmin(req?: NextRequest): Promise<AuthResult> {
-  return requireAdmin(req, ["super_admin"]);
+  const result = await requireAdmin(req);
+  
+  if (!result.ok) {
+    return result;
+  }
+  
+  // Only super_admin can access super admin functions
+  if (result.session.user.role !== "super_admin") {
+    return { ok: false, error: "Super admin access required", status: 403 };
+  }
+  
+  return result;
 }
 
 /**
  * Higher-order function that wraps an API route handler with admin auth.
+ * Allows super_admin and admin only.
  *
  * @example
  * export const GET = withAdminAuth(async (req, { params }, auth) => {
@@ -259,7 +289,7 @@ export function withAdminAuth<T extends Record<string, any>>(
     } catch (e) {
       // Log full error server-side for diagnostics; return sanitized message to client
       if (e instanceof Error) {
-        console.error("[auth-handler] Handler error:", e.message);
+        console.error("[admin-handler] Handler error:", e.message);
       }
       return NextResponse.json(
         { error: "Internal server error" },
@@ -271,7 +301,7 @@ export function withAdminAuth<T extends Record<string, any>>(
 
 /**
  * Higher-order function that wraps an API route handler with content manager auth.
- * Allows super_admin, admin, and manager roles to access content management operations.
+ * Allows content_manager role to access content management operations.
  *
  * @example
  * export const POST = withContentManagerAuth(async (req, { params }, auth) => {
@@ -287,7 +317,57 @@ export function withContentManagerAuth<T extends Record<string, any>>(
   ) => Promise<NextResponse> | NextResponse
 ) {
   return async (req: NextRequest, context: T): Promise<NextResponse> => {
-    const result = await requireAdmin(req, CONTENT_MANAGER_ROLES);
+    const result = await getServerSession(req);
+
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: (result as { ok: false; error: string; status: 401 | 403 }).error },
+        { status: (result as { ok: false; error: string; status: 401 | 403 }).status }
+      );
+    }
+
+    // Only content_manager can access content management operations
+    if (result.session.user.role !== "content_manager") {
+      return NextResponse.json(
+        { error: "Content manager access required" },
+        { status: 403 }
+      );
+    }
+
+    try {
+      return await handler(req, context, result.session);
+    } catch (e) {
+      // Log full error server-side for diagnostics; return sanitized message to client
+      if (e instanceof Error) {
+        console.error("[content-manager-handler] Handler error:", e.message);
+      }
+      return NextResponse.json(
+        { error: "Internal server error" },
+        { status: 500 }
+      );
+    }
+  };
+}
+
+/**
+ * Higher-order function that wraps an API route handler with content access.
+ * Allows all three roles: super_admin, admin, and content_manager.
+ *
+ * @example
+ * export const GET = withContentAccess(async (req, { params }, auth) => {
+ *   const data = await auth.session.supabase.from("services").select("*");
+ *   return NextResponse.json(data);
+ * });
+ */
+export function withContentAccess<T extends Record<string, any>>(
+  handler: (
+    req: NextRequest,
+    context: T,
+    auth: SessionContext
+  ) => Promise<NextResponse> | NextResponse
+) {
+  return async (req: NextRequest, context: T): Promise<NextResponse> => {
+    const result = await requireContentAccess(req);
 
     if (!result.ok) {
       return NextResponse.json(
@@ -301,7 +381,7 @@ export function withContentManagerAuth<T extends Record<string, any>>(
     } catch (e) {
       // Log full error server-side for diagnostics; return sanitized message to client
       if (e instanceof Error) {
-        console.error("[auth-handler] Handler error:", e.message);
+        console.error("[content-access-handler] Handler error:", e.message);
       }
       return NextResponse.json(
         { error: "Internal server error" },
@@ -310,6 +390,8 @@ export function withContentManagerAuth<T extends Record<string, any>>(
     }
   };
 }
+
+
 
 /**
  * Check if the current user has a specific role.
@@ -371,6 +453,63 @@ export function withSuperAdminAuth<T extends Record<string, any>>(
       // Log full error server-side for diagnostics; return sanitized message to client
       if (e instanceof Error) {
         console.error("[super-admin-handler] Handler error:", e.message);
+      }
+      return NextResponse.json(
+        { error: "Internal server error" },
+        { status: 500 }
+      );
+    }
+  };
+}
+
+/**
+ * Unified authorization wrapper: resource × action → allowed roles.
+ * Replaces withAdminAuth, withSuperAdminAuth, withContentAccess,
+ * withContentManagerAuth with a single permission-matrix-driven guard.
+ *
+ * @param resource - The resource key (must exist in PERMISSION_MATRIX)
+ * @param action - The action being performed (create/read/update/delete)
+ * @param handler - The route handler
+ *
+ * @example
+ * export const GET = withAuthGuard("services", "read", async (req, { params }, auth) => {
+ *   const data = await auth.session.supabase.from("services").select("*");
+ *   return NextResponse.json(data);
+ * });
+ */
+export function withAuthGuard<T extends Record<string, any>>(
+  resource: string,
+  action: Action,
+  handler: (
+    req: NextRequest,
+    context: T,
+    auth: SessionContext
+  ) => Promise<NextResponse> | NextResponse
+) {
+  return async (req: NextRequest, context: T): Promise<NextResponse> => {
+    const result = await getServerSession(req);
+
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: (result as { ok: false; error: string; status: 401 | 403 }).error },
+        { status: (result as { ok: false; error: string; status: 401 | 403 }).status }
+      );
+    }
+
+    const userRole = result.session.user.role as Role;
+
+    if (!isAllowed(resource, action, userRole)) {
+      return NextResponse.json(
+        { error: "Forbidden" },
+        { status: 403 }
+      );
+    }
+
+    try {
+      return await handler(req, context, result.session);
+    } catch (e) {
+      if (e instanceof Error) {
+        console.error("[auth-guard-handler] Handler error:", e.message);
       }
       return NextResponse.json(
         { error: "Internal server error" },

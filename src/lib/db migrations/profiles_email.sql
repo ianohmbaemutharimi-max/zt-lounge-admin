@@ -1,0 +1,81 @@
+-- Migration: Add email column to profiles table
+-- Date: 2026-11-01
+-- Description: Add email column to profiles and backfill from auth.users
+--
+-- This migration adds an email column to the profiles table and backfills
+-- existing records using the associated auth.users email address.
+--
+-- The profiles table uses profiles.user_id to reference auth.users.id.
+-- After this migration, profile.email will be synchronized with auth.users.email
+-- for all records where auth.users.email is available.
+--
+-- Risks:
+--   - Profiles without corresponding auth.users records will have NULL email
+--   - If multiple profiles reference the same auth.user, emails may conflict
+--   - Future Auth email changes will not automatically update profile.email
+--     unless synchronization is re-run.
+--
+-- Safe upgrade path:
+--   1. Add the column (nullable, no constraint)
+--   2. Backfill from auth.users
+--   3. Optionally add NOT NULL constraint and/or unique index after verification
+--
+
+-- Step 1: Add email column to profiles (nullable text)
+ALTER TABLE public.profiles ADD COLUMN email text;
+
+-- Step 2: Backfill email from auth.users via profiles.user_id
+-- This sets profile.email = auth.users.email for all profiles that have
+-- a matching auth user. Profiles without a matching auth.user will remain NULL.
+UPDATE public.profiles
+SET email = auth.users.email
+FROM public.auth_users
+WHERE profiles.user_id = auth_users.id;
+
+-- Step 3: Update the type reference in the codebase
+--
+-- The Supabase type definition at src/types/supabase.ts needs to be updated
+-- to include email in the profiles Row type. This is typically done by
+-- running `supabase gen types` or manually editing the type file.
+--
+-- Example manual update (see src/types/supabase.ts profiles Row):
+--   Row: {
+--     avatar_url: string | null
+--     created_at: string
+--     email: string | null       <-- ADD THIS LINE
+--     full_name: string
+--     id: string
+--     is_active: boolean
+--     phone: string | null
+--     role_id: string
+--     user_id: string
+--   }
+--
+--   Insert: {
+--     avatar_url?: string | null
+--     created_at?: string
+--     email?: string | null      <-- ADD THIS LINE
+--     full_name: string
+--     id: string
+--       is_active?: boolean
+--       phone?: string | null
+--       role_id: string
+--       user_id: string
+--   }
+--
+-- Note: The supabase types are generated and may need to be regenerated:
+--   npx supabase gen types --project-id $PROJECT_ID --schema public
+--   > .next/types/supabase types.ts
+--
+-- Step 4: Update the API route to retrieve email from profiles
+-- See: src/app/api/admin/staff/route.ts — update the SELECT query
+-- to include profiles.email in the fetched columns.
+--
+-- Step 5: Update the Staff Management UI to display profile email
+-- See: src/features/staff/staff-page.tsx — update the StaffMember type
+-- and the table row to show profile.email.
+--
+-- step 6: Verify email synchronization stability
+-- Run the application and confirm that profile emails match auth user emails
+-- for all staff accounts. If Auth email changes, re-run the backfill or
+-- implement a trigger/listener if real-time sync is required.

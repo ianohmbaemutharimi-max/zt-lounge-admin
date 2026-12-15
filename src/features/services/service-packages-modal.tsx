@@ -62,15 +62,15 @@ export function ServicePackagesModal({ service, onClose, pageId }: Props) {
   const [editing, setEditing] = useState<any | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const slug = service?.slug ?? "";
-  const base = `/api/admin/services/${slug}/charges`;
 
+  // Note: service_charges routes removed. Package management now uses package_cards.
+  // This modal is deprecated and should be refactored to use package_cards directly.
   const charges = useQuery({
-    queryKey: ["service-charges", slug, pageId ?? null],
-    queryFn: () => chargeFetcher<{ data: any[] }>(withPageScope(base, pageId)),
-    // Page-first: charges are never fetched without a selected page.
-    enabled: !!service && !!pageId,
+    queryKey: ["package_cards-for-service", slug, pageId ?? null],
+    queryFn: async () => ({ data: [] }), // Placeholder until package_cards integration
+    enabled: false, // Disabled until proper package_cards integration
   });
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["service-charges", slug] });
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["package_cards-for-service", slug] });
 
   const form = useForm<ChargeForm>({ resolver: zodResolver(chargeSchema) as any });
 
@@ -86,17 +86,8 @@ export function ServicePackagesModal({ service, onClose, pageId }: Props) {
 
   const save = useMutation({
     mutationFn: (v: ChargeForm) => {
-      const payload = {
-        name: v.name,
-        description: v.description || null,
-        price: String(v.price),
-        unit: v.unit || null,
-        status: v.status,
-        sort_order: v.sort_order,
-      };
-      return editing
-        ? chargeFetcher(withPageScope(`${base}/${editing.id}`, pageId), { method: "PATCH", body: JSON.stringify(payload) })
-        : chargeFetcher(withPageScope(base, pageId), { method: "POST", body: JSON.stringify(payload) });
+      // Note: service_charges routes removed. Package operations disabled.
+      throw new Error("Package save temporarily disabled during service_charges removal");
     },
     onSuccess: () => {
       invalidate();
@@ -114,11 +105,10 @@ export function ServicePackagesModal({ service, onClose, pageId }: Props) {
   });
 
   const toggleStatus = useMutation({
-    mutationFn: (row: any) =>
-      chargeFetcher(withPageScope(`${base}/${row.id}`, pageId), {
-        method: "PATCH",
-        body: JSON.stringify({ status: row.status === "active" ? "inactive" : "active" }),
-      }),
+    mutationFn: (row: any) => {
+      // Note: service_charges routes removed. Status toggle disabled.
+      throw new Error("Status toggle temporarily disabled during service_charges removal");
+    },
     onSuccess: (_, row) => {
       invalidate();
       const newStatus = row.status === "active" ? "inactive" : "active";
@@ -133,8 +123,10 @@ export function ServicePackagesModal({ service, onClose, pageId }: Props) {
   });
 
   const remove = useMutation({
-    mutationFn: (row: any) =>
-      chargeFetcher(withPageScope(`${base}/${row.id}`, pageId), { method: "DELETE" }),
+    mutationFn: (row: any) => {
+      // Note: service_charges routes removed. Deletion disabled.
+      throw new Error("Package deletion temporarily disabled during service_charges removal");
+    },
     onSuccess: (_, row) => {
       invalidate();
       toast.success("Package deleted", `"${row.name}" has been removed`);

@@ -8,7 +8,8 @@ import { z } from "zod";
 import { Plus, Pencil, Trash2, Power, BadgePercent, X, Calendar, Globe } from "lucide-react";
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { PageHeader, Card, Badge, Spinner, EmptyState, Button, Modal, Field, Input, Select, Textarea } from "@/components/ui";
+import { Card, Badge, Spinner, EmptyState, Button, Modal, Field, Input, Select, Textarea } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { cn, formatDate, formatKES } from "@/lib/utils";
 import { ImageChangeDialog } from "@/features/media/image-change-dialog";
 import { getSelectableMedia } from "@/lib/media/selection";
@@ -157,12 +158,11 @@ export function PromotionsView() {
   }
 
   return (
-    <div>
-      <PageHeader
-        title="Promotions"
-        subtitle="Offers and discounts displayed on the public website."
-        actions={<Button onClick={() => openForm()}><Plus className="h-4 w-4" /> New Promotion</Button>}
-      />
+    <PageLayout
+      title="Promotions"
+      subtitle="Offers and discounts displayed on the public website."
+      actions={<Button onClick={() => openForm()}><Plus className="h-4 w-4" /> New Promotion</Button>}
+    >
 
       {(promos.data?.data ?? []).length === 0 ? (
         <EmptyState
@@ -393,6 +393,6 @@ export function PromotionsView() {
         title="Choose image"
         uploadCategory="promotions"
       />
-    </div>
+    </PageLayout>
   );
 }

@@ -8,7 +8,8 @@ import { z } from "zod";
 import { CheckCircle2, Image as ImageIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { PageHeader, Card, Spinner, EmptyState, Button, Field, Input, Select, Textarea } from "@/components/ui";
+import { Card, Spinner, EmptyState, Button, Field, Input, Select, Textarea } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { ImageChangeDialog } from "@/features/media/image-change-dialog";
 import { getSelectableMedia } from "@/lib/media/selection";
 import { BrandingAssetsManager } from "@/features/branding/branding-assets-manager";
@@ -35,7 +36,7 @@ type FormValues = z.infer<typeof schema>;
 export function SettingsView() {
   const qc = useQueryClient();
   const [saved, setSaved] = useState(false);
-  const [sysDraft, setSysDraft] = useState<Record<number, string>>({});
+  const [sysDraft, setSysDraft] = useState<Record<number, { booking_buffer_minutes?: string; max_booking_days?: string }>>({});
     const [logoPickerOpen, setLogoPickerOpen] = useState(false);
   const [logoLightPickerOpen, setLogoLightPickerOpen] = useState(false);
   const [faviconPickerOpen, setFaviconPickerOpen] = useState(false);
@@ -85,7 +86,8 @@ export function SettingsView() {
   });
 
   const saveSys = useMutation({
-    mutationFn: ({ id, value }: { id: number; value: string }) => api.update("system-settings", id, { value }),
+    mutationFn: ({ id, booking_buffer_minutes, max_booking_days }: { id: number; booking_buffer_minutes: string | number; max_booking_days: string | number }) =>
+      api.update("system-settings", id, { booking_buffer_minutes, max_booking_days }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: queryKeys["system-settings"].all() }); flash(); },
   });
 
@@ -127,12 +129,11 @@ export function SettingsView() {
   if (!biz) return <EmptyState title="No business settings found" description="A business_settings row is required." />;
 
   return (
-    <div>
-      <PageHeader
-        title="Settings"
-        subtitle="Business information and system configuration."
-        actions={saved && <span className="flex items-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400"><CheckCircle2 className="h-4 w-4" /> Saved</span>}
-      />
+    <PageLayout
+      title="Settings"
+      subtitle="Business information and system configuration."
+      actions={saved && <span className="flex items-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400"><CheckCircle2 className="h-4 w-4" /> Saved</span>}
+    >
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6">
@@ -316,18 +317,49 @@ export function SettingsView() {
           ) : (
             <div className="space-y-4">
               {(system.data ?? []).map((s: any) => (
-                <div key={s.id} className="flex items-end gap-3">
-                  <Field label={(s.key || "").replace(/_/g, " ")} className="flex-1">
-                    <Input
-                      value={sysDraft[s.id] ?? s.value ?? ""}
-                      onChange={(e) => setSysDraft({ ...sysDraft, [s.id]: e.target.value })}
-                    />
-                    {s.description && <span className="mt-1 block text-xs text-muted">{s.description}</span>}
-                  </Field>
+                <div key={s.id} className="space-y-2">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Field
+                      label="Booking Buffer (minutes)"
+                      className="flex-1"
+                    >
+                      <Input
+                        type="number"
+                        value={sysDraft[s.id]?.booking_buffer_minutes ?? s.booking_buffer_minutes ?? ""}
+                        onChange={(e) =>
+                          setSysDraft({
+                            ...sysDraft,
+                            [s.id]: { ...(sysDraft[s.id] ?? {}), booking_buffer_minutes: e.target.value },
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field
+                      label="Max Booking Days"
+                      className="flex-1"
+                    >
+                      <Input
+                        type="number"
+                        value={sysDraft[s.id]?.max_booking_days ?? s.max_booking_days ?? ""}
+                        onChange={(e) =>
+                          setSysDraft({
+                            ...sysDraft,
+                            [s.id]: { ...(sysDraft[s.id] ?? {}), max_booking_days: e.target.value },
+                          })
+                        }
+                      />
+                    </Field>
+                  </div>
                   <Button
                     variant="outline"
-                    disabled={sysDraft[s.id] === undefined || sysDraft[s.id] === s.value || saveSys.isPending}
-                    onClick={() => saveSys.mutate({ id: s.id, value: sysDraft[s.id] })}
+                    disabled={saveSys.isPending}
+                    onClick={() =>
+                      saveSys.mutate({
+                        id: s.id,
+                        booking_buffer_minutes: sysDraft[s.id]?.booking_buffer_minutes ?? s.booking_buffer_minutes,
+                        max_booking_days: sysDraft[s.id]?.max_booking_days ?? s.max_booking_days,
+                      })
+                    }
                   >
                     Save
                   </Button>
@@ -375,6 +407,6 @@ export function SettingsView() {
         uploadCategory="branding"
         allowRemove={false}
       />
-    </div>
+    </PageLayout>
   );
 }

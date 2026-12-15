@@ -28,7 +28,8 @@ import {
   Power,
   ChevronRight,
 } from "lucide-react";
-import { Card, PageHeader, Button, Badge, Spinner } from "@/components/ui";
+import { Card, Button, Badge, Spinner } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 
 interface Connection {
   id: string;
@@ -260,33 +261,33 @@ export function GoogleBusinessProfileView() {
 
 
   return (
-    <div>
-      <PageHeader
-        title="Google Business Profile"
-        subtitle="Connect the Google Business Profile that owns ZT Lounge so customer reviews can be imported into Testimonials."
-        actions={
-          connected ? (
-            <>
-              <Button
-                variant="outline"
-                onClick={syncNow}
-                disabled={busy !== null || !locationChosen}
-                title={locationChosen ? undefined : "Select a location first"}
-              >
-                <RefreshCw className={`h-4 w-4 ${busy === "sync" ? "animate-spin" : ""}`} />
-                Sync Reviews
-              </Button>
-              <Button variant="danger" onClick={disconnect} disabled={busy !== null}>
-                <Power className="h-4 w-4" />
-                Disconnect
-              </Button>
-            </>
-          ) : undefined
-        }
-      />
+    <PageLayout
+      title="Google Business Profile"
+      subtitle="Connect the Google Business Profile that owns ZT Lounge so customer reviews can be imported into Testimonials."
+      actions={
+        connected ? (
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={syncNow}
+              disabled={busy !== null || !locationChosen}
+              title={locationChosen ? undefined : "Select a location first"}
+            >
+              <RefreshCw className={`h-4 w-4 ${busy === "sync" ? "animate-spin" : ""}`} />
+              Sync Reviews
+            </Button>
+            <Button variant="danger" onClick={disconnect} disabled={busy !== null}>
+              <Power className="h-4 w-4" />
+              Disconnect
+            </Button>
+          </div>
+        ) : undefined
+      }
+      >
 
-      {notice && (
-        <div
+      <div>
+        {notice && (
+          <div
           role="status"
           className={`mb-5 flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${
             notice.tone === "ok"
@@ -486,6 +487,7 @@ export function GoogleBusinessProfileView() {
           </Card>
         </div>
       )}
-    </div>
+      </div>
+    </PageLayout>
   );
 }

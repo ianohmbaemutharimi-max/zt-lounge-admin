@@ -2,13 +2,14 @@
  * Invitation Acceptance Endpoint
  * POST /api/invitations/accept
  *
- * FINAL TWO-ROLE MODEL:
+ * THREE-ROLE MODEL:
  *   - The role granted is read from the invitation record ONLY (server-derived).
  *     The client never supplies a role.
  *   - A Supabase Auth account is created via the service-role Admin API, then
  *     the acceptance is committed through the SECURITY DEFINER RPC
  *     accept_team_invitation() which validates token/email/expiry/use and
  *     creates the team profile atomically.
+ *   - Supports both admin and content_manager roles.
  */
 
 import { NextRequest, NextResponse } from "next/server";
@@ -65,10 +66,10 @@ export async function POST(req: NextRequest) {
     }
     const rolesRaw = (invitation as any).roles;
     const inviteRole = Array.isArray(rolesRaw) ? rolesRaw[0]?.name : rolesRaw?.name;
-    // Final staff model: an invitation may only ever grant `admin`.
+    // Three-role model: an invitation may only ever grant `admin` or `content_manager`.
     // `super_admin` is rejected here so no invitation path can mint a peer
     // super_admin. The RPC re-checks this independently.
-    if (inviteRole !== "admin") {
+    if (!["admin", "content_manager"].includes(inviteRole)) {
       return NextResponse.json(
         { error: "This invitation is for a retired role and can no longer be accepted" },
         { status: 400 }
@@ -142,8 +143,68 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: (rpcError as any).message ?? "Failed to accept invitation" }, { status: 400 });
     }
 
+    // 4) Activate the profile with the invited role (super_admin-only operation).
+    //    The RPC creates the profile row; this service-role update activates it
+    //    and sets the final role. Validation: role name must be 'admin' or 'content_manager'
+    //    (the only invitable roles in the three-role model).
+    if (!["admin", "content_manager"].includes(inviteRole)) {
+      // Should never reach here (line 71 rejects non-admin), but guard again.
+      if (createdHere) {
+        try { await admin.auth.admin.deleteUser(userId); } catch {}
+      }
+      return NextResponse.json(
+        { error: "Cannot activate profile for retired role" },
+        { status: 400 }
+      );
+    }
+
+    // Fetch the role ID to set on the profile.
+    const { data: roleData, error: roleError } = await admin
+      .from("roles")
+      .select("id")
+      .eq("name", inviteRole)
+      .single();
+
+    if (roleError || !roleData) {
+      console.error("[Invitations Accept] Failed to fetch role:", roleError);
+      if (createdHere) {
+        try { await admin.auth.admin.deleteUser(userId); } catch {}
+      }
+      return NextResponse.json(
+        { error: `Failed to resolve ${inviteRole} role — profile not activated` },
+        { status: 500 }
+      );
+    }
+
+    // Update the profile to set role_id and is_active=true via service role.
+    const { error: profileUpdateError } = await admin
+      .from("profiles")
+      .update({ role_id: roleData.id, is_active: true })
+      .eq("user_id", userId);
+
+    if (profileUpdateError) {
+      console.error(
+        "[Invitations Accept] Profile activation failed:",
+        profileUpdateError.message,
+        "— auth user",
+        userId,
+        "left with inactive profile"
+      );
+      // DO NOT delete the auth user here: the profile exists and the RPC
+      // succeeded, so the user can retry activation or a super_admin can
+      // manually activate them. Surface the error so the caller knows the
+      // invite was partially processed.
+      return NextResponse.json(
+        {
+          error: "Account created but profile activation failed. Contact a super admin.",
+          details: profileUpdateError.message,
+        },
+        { status: 500 }
+      );
+    }
+
     return NextResponse.json(
-      { message: "Invitation accepted", role: result?.role ?? inviteRole, profileId: userId },
+      { message: "Invitation accepted", role: inviteRole, profileId: userId },
       { status: 200 }
     );
   } catch (error: any) {

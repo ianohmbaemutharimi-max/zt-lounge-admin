@@ -1,0 +1,1 @@
+Get-ChildItem src -Filter '*.tsx' -Recurse | Select-String 'from "lucide-react"' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique

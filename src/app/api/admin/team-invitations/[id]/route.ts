@@ -5,7 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "@/lib/auth/server";
+import { withSuperAdminAuth } from "@/lib/auth/server";
 import {
   revokeInvitation,
   logInvitationRevoked,
@@ -14,35 +14,18 @@ import {
   hashToken,
 } from "@/lib/team/invitations";
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export const DELETE = withSuperAdminAuth(async (req, { params }, auth) => {
   try {
-    const authResult = await getServerSession(req);
-    if (!authResult.ok) {
-      return NextResponse.json({ error: authResult.error }, { status: authResult.status });
-    }
-
-    const { session } = authResult;
     const { id } = await params;
 
-    // Only admin and super_admin can revoke invitations
-    if (!["admin", "super_admin"].includes(session.user.role)) {
-      return NextResponse.json(
-        { error: "You don't have permission to revoke invitations" },
-        { status: 403 }
-      );
-    }
-
     // Revoke the invitation
-    await revokeInvitation(session.supabase, id);
+    await revokeInvitation(auth.supabase, id);
 
     // Log action
     await logInvitationRevoked(
-      session.supabase,
+      auth.supabase,
       id,
-      session.profile.id,
+      auth.profile.id,
       req.headers.get("x-forwarded-for") || undefined
     );
 
@@ -52,36 +35,16 @@ export async function DELETE(
     );
   } catch (error: any) {
     console.error("[Team Invitations] DELETE error:", error);
-    return NextResponse.json(
-      { error: "Failed to revoke invitation" },
-      { status: 500 }
-    );
+    throw error;
   }
-}
+});
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+export const POST = withSuperAdminAuth(async (req, { params }, auth) => {
   try {
-    const authResult = await getServerSession(req);
-    if (!authResult.ok) {
-      return NextResponse.json({ error: authResult.error }, { status: authResult.status });
-    }
-
-    const { session } = authResult;
     const { id } = await params;
 
-    // Only admin and super_admin can resend invitations
-    if (!["admin", "super_admin"].includes(session.user.role)) {
-      return NextResponse.json(
-        { error: "You don't have permission to resend invitations" },
-        { status: 403 }
-      );
-    }
-
     // Get the invitation
-    const { data: invitation, error: getError } = await session.supabase
+    const { data: invitation, error: getError } = await auth.supabase
       .from("invitations")
       .select("id, email, status, expires_at")
       .eq("id", id)
@@ -116,7 +79,7 @@ export async function POST(
     const newTokenHash = hashToken(newToken);
 
     // Update invitation with new token hash
-    const { error: updateError } = await session.supabase
+    const { error: updateError } = await auth.supabase
       .from("invitations")
       .update({
         token_hash: newTokenHash,
@@ -130,14 +93,14 @@ export async function POST(
 
     // Log action
     await logInvitationResent(
-      session.supabase,
+      auth.supabase,
       id,
-      session.profile.id,
+      auth.profile.id,
       req.headers.get("x-forwarded-for") || undefined
     );
 
     // Queue notification/email with new token
-    await session.supabase.from("notification_queue").insert({
+    await auth.supabase.from("notification_queue").insert({
       notification_type: "team_invitation",
       recipient: invitation.email,
       subject: "Your ZT Lounge Team Invitation (Resent)",
@@ -155,9 +118,6 @@ export async function POST(
     );
   } catch (error: any) {
     console.error("[Team Invitations] POST resend error:", error);
-    return NextResponse.json(
-      { error: "Failed to resend invitation" },
-      { status: 500 }
-    );
+    throw error;
   }
-}
+});

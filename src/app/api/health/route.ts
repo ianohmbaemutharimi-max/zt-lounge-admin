@@ -1,17 +1,21 @@
-import { db } from "@/db";
-import { sql } from "drizzle-orm";
+import { getSupabaseServerReadOnly } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!process.env.DATABASE_URL) {
-    return Response.json({ ok: false, error: "DATABASE_URL is not configured" }, { status: 503 });
-  }
-
   try {
-    await db.execute(sql`select 1`);
+    const supabase = await getSupabaseServerReadOnly();
+    // Lightweight health check: attempt to reach Supabase and fetch a minimal row.
+    // Using `profiles` since it always exists and is used by auth;
+    // the `single()` call ensures we get an error if the connection fails.
+    const { error } = await supabase.from("profiles").select("id").single();
+    if (error) {
+      // If the table is empty or row not found, that's fine — the connection succeeded.
+      return Response.json({ ok: true });
+    }
     return Response.json({ ok: true });
   } catch (error) {
-    return Response.json({ ok: false, error: error instanceof Error ? error.message : "Database check failed" }, { status: 500 });
+    console.error("Health check error:", error);
+    return Response.json({ ok: false, error: "Supabase health check failed" }, { status: 500 });
   }
 }

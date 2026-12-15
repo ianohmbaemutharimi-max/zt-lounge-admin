@@ -8,7 +8,8 @@ import { z } from "zod";
 import { Plus, Eye, Pencil, Mail, Phone, RefreshCw, Power, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { PageHeader, Button, Badge, Spinner, Modal, Field, Input, Textarea, Select } from "@/components/ui";
+import { Button, Badge, Spinner, Modal, Field, Input, Textarea, Select } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { DataTable, type Column } from "@/components/data-table";
 import { formatDate, formatKES, formatTime } from "@/lib/utils";
 import { ZodIssue } from "zod";
@@ -18,11 +19,8 @@ const customerSchema = z.object({
   email: z.string().email("Invalid email").or(z.literal("")),
   phone: z.string().min(7, "Phone is required"),
   phone_normalized: z.string().default(""),
-  visit_count: z.number().optional().default(0),
-  source: z.enum(["manual", "website", "phone", "walk-in", "referral"], {
-    errorMap: (issue: ZodIssue) => ({ message: "Invalid source value. Must be one of: manual, website, phone, walk-in, referral" }),
-  }),
-  notes: z.string().optional(),
+  visit_count: z.number().default(0),
+  source: z.enum(["manual", "website", "phone", "walk-in", "referral"]),
 });
 type CustomerForm = z.infer<typeof customerSchema>;
 
@@ -47,7 +45,7 @@ export function CustomersView() {
   const memberships = useQuery({ queryKey: queryKeys["customer-memberships"].all(), queryFn: () => api.list("customer-memberships", { limit: 100, orderBy: "created_at", ascending: false }) });
   const plans = useQuery({ queryKey: queryKeys["membership-plans"].all(), queryFn: () => api.list("membership-plans") });
 
-  const form = useForm<CustomerForm>({ resolver: zodResolver(customerSchema) });
+  const form = useForm({ resolver: zodResolver(customerSchema) });
 
   const save = useMutation({
     mutationFn: (v: CustomerForm) => {
@@ -56,7 +54,9 @@ export function CustomersView() {
         full_name: v.full_name,
         phone: v.phone,
         ...(v.email?.trim() ? { email: v.email.trim() } : {}),
-        ...(v.notes !== undefined ? { notes: v.notes } : {}),
+        // `notes` is intentionally omitted: it is not a live customers column
+        // and is not in WRITABLE_FIELDS.customers, so it would be stripped
+        // by sanitizePayload on every write.
       };
       return editing ? api.update("customers", editing.id, customerPayload) : api.create("customers", customerPayload);
     },
@@ -69,7 +69,7 @@ export function CustomersView() {
 
   function openForm(c?: any) {
     setEditing(c ?? null);
-    form.reset(c ? { full_name: c.full_name, email: c.email ?? "", phone: c.phone ?? "", notes: c.notes ?? "" } : { full_name: "", email: "", phone: "", notes: "" });
+    form.reset(c ? { full_name: c.full_name, email: c.email ?? "", phone: c.phone ?? "" } : { full_name: "", email: "", phone: "" });
     setFormOpen(true);
   }
 
@@ -189,21 +189,20 @@ export function CustomersView() {
   if (customers.isLoading) return <Spinner label="Loading customers…" />;
 
   return (
-    <div>
-      <PageHeader
-        title="Customers"
-        subtitle="Search customers, view profiles and booking history."
-        actions={
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => window.location.href = '/dashboard/members'}>
-              <ShieldCheck className="h-4 w-4" /> Members
-            </Button>
-            <Button onClick={() => openForm()}>
-              <Plus className="h-4 w-4" /> Add Customer
-            </Button>
-          </div>
-        }
-      />
+    <PageLayout
+      title="Customers"
+      subtitle="Search customers, view profiles and booking history."
+      actions={
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => window.location.href = '/dashboard/members'}>
+            <ShieldCheck className="h-4 w-4" /> Members
+          </Button>
+          <Button onClick={() => openForm()}>
+            <Plus className="h-4 w-4" /> Add Customer
+          </Button>
+        </div>
+      }
+    >
 
       <DataTable
         data={customers.data ?? []}
@@ -335,7 +334,7 @@ export function CustomersView() {
 
       {/* Form */}
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? "Edit Customer" : "Add Customer"}>
-        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} className="space-y-4">
+        <form onSubmit={form.handleSubmit((v: CustomerForm) => save.mutate(v))} className="space-y-4">
           <Field label="Full Name" error={form.formState.errors.full_name?.message}>
             <Input placeholder="e.g. Alice Nkatha" {...form.register("full_name")} />
           </Field>
@@ -363,9 +362,6 @@ export function CustomersView() {
             <Input type="number" min={0} max={9999} {...form.register("visit_count")} readOnly value={form.getValues().visit_count ?? 0} />
             <p className="text-xs text-muted mt-1">Number of customer visits (system-generated)</p>
           </Field>
-          <Field label="Notes">
-            <Textarea placeholder="Preferences, allergies, VIP notes…" {...form.register("notes")} />
-          </Field>
           {save.isError && <p className="text-sm text-rose-400">{(save.error as Error).message}</p>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button>
@@ -373,6 +369,6 @@ export function CustomersView() {
           </div>
         </form>
       </Modal>
-    </div>
+    </PageLayout>
   );
 }

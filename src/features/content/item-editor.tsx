@@ -1,22 +1,24 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/ui";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Save, X } from "lucide-react";
 
-type ContentTable = "page_sections" | "pricing_packages" | "room_layouts" | "trust_badges" | "cross_sell_items";
+type ContentTable = "page_sections" | "room_layouts" | "trust_badges" | "cross_sell_items";
 
 interface ItemEditorProps {
   item: any;
-  table: ContentTable;
+  table: string;
   onSave: (data: any) => void;
   onCancel: () => void;
+  serviceCategories?: any[];
+  serviceCardTypes?: any[];
 }
 
 export function ItemEditor({ item, table, onSave, onCancel }: ItemEditorProps) {
   const [formData, setFormData] = useState(item || {});
-  const update = (k: string, v: any) => setFormData(p => ({ ...p, [k]: v }));
+  const update = (k: string, v: any) => setFormData((p: any) => ({ ...p, [k]: v }));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,7 +47,7 @@ export function ItemEditor({ item, table, onSave, onCancel }: ItemEditorProps) {
   );
 }
 
-function getFields(table: ContentTable): any[] {
+function getFields(table: string): { key: string; label: string; type: string; placeholder?: string; rows?: number; step?: number; options?: string[] }[] {
   const common = [
     { key: "display_order", label: "Display Order", type: "number", placeholder: 0 },
     { key: "is_active", label: "Status", type: "select", options: ["true", "false"], placeholder: "true" }
@@ -57,23 +59,11 @@ function getFields(table: ContentTable): any[] {
       { key: "title", label: "Title" },
       { key: "content", label: "Content", type: "textarea", rows: 4 }
     ],
-    "pricing_packages": [
-      { key: "page_id", label: "Page ID", placeholder: "vip, conference" },
-      { key: "package_name", label: "Package Name" },
-      { key: "description", label: "Description" },
-      { key: "price_amount", label: "Price Amount", type: "number", step: "0.01" },
-      { key: "price_currency", label: "Currency", placeholder: "KSH" },
-      { key: "price_period", label: "Period", placeholder: "per 2 hours" },
-      { key: "features", label: "Features (JSON)", type: "textarea", rows: 3 },
-      { key: "is_featured", label: "Featured Package", type: "checkbox" }
-    ],
     "room_layouts": [
       { key: "page_id", label: "Page ID", placeholder: "conference" },
       { key: "layout_name", label: "Layout Name" },
       { key: "capacity_min", label: "Min Capacity", type: "number" },
-      { key: "capacity_max", label: "Max Capacity", type: "number" },
-      { key: "description", label: "Description" },
-      { key: "icon_class", label: "Icon Class", placeholder: "fas fa-users" }
+      { key: "capacity_max", label: "Max Capacity", type: "number" }
     ],
     "trust_badges": [
       { key: "badge_name", label: "Badge Name" },
@@ -94,7 +84,7 @@ function getFields(table: ContentTable): any[] {
   return [...common, ...tableFields[table] || []];
 }
 
-function renderFieldInput(field: any, value: any, update: any, formData: any) {
+function renderFieldInput(field: { key: string; label: string; type: string; placeholder?: string | undefined; step?: number | undefined; options?: string[] | undefined; rows?: number | undefined }, value: any, update: (k: string, v: any) => void, formData: any) {
   const val = value ?? field.placeholder;
   switch (field.type) {
     case "textarea":
@@ -108,7 +98,7 @@ function renderFieldInput(field: any, value: any, update: any, formData: any) {
     case "select":
       return (
         <select className="w-full rounded-md border border-input bg-background px-3 py-2" value={val} onChange={(e) => update(field.key, e.target.value)}>
-          {field.options.map((opt: string) => <option key={opt} value={opt}>{opt}</option>)}
+          {field.options?.map((opt: string) => <option key={opt} value={opt}>{opt}</option>)}
         </select>
       );
     case "checkbox":
@@ -124,7 +114,7 @@ function renderFieldInput(field: any, value: any, update: any, formData: any) {
       );
     default:
       return (
-        <Input value={value || ""} onChange={(e) => update(field.key, e.target.value)} placeholder={field.placeholder} rows={field.rows || 1} />
+        <Input value={value || ""} onChange={(e) => update(field.key, e.target.value)} placeholder={field.placeholder} />
       );
   }
 }

@@ -16,7 +16,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServer, getSupabaseAdmin } from "@/lib/supabase/server";
-import { CONTENT_MANAGER_ROLES } from "@/lib/auth/server";
+
 import { 
   sanitizeCategory,
   generateStoragePath,

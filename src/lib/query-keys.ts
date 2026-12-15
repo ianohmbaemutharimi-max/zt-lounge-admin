@@ -47,6 +47,13 @@ export const queryKeys = {
   "website-pages": {
     all: () => ["website-pages"] as const,
   },
+  sections: {
+    all: () => ["sections"] as const,
+    pageId: (pageId?: string | null) => ["sections", pageId] as const,
+  },
+  "service-card-types": {
+    all: () => ["service-card-types"] as const,
+  },
   "business-settings": {
     all: () => ["business-settings"] as const,
   },
@@ -68,6 +75,9 @@ export const queryKeys = {
   },
   "membership-plan-benefits": {
     all: () => ["membership-plan-benefits"] as const,
+  },
+  service_categories: {
+    all: () => ["service-categories"] as const,
   },
   "customer-memberships": {
     all: () => ["customer-memberships"] as const,

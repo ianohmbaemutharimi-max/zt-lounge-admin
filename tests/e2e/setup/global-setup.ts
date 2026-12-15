@@ -1,8 +1,12 @@
 import { test, expect, chromium } from '@playwright/test';
 
 export default async function globalSetup() {
-  const superAdminEmail = process.env.SUPER_ADMIN_EMAIL || 'superadmin@ztlounge.com';
-  const superAdminPassword = process.env.SUPER_ADMIN_PASSWORD || 'testpassword123';
+  const superAdminEmail = process.env.SUPER_ADMIN_EMAIL;
+  const superAdminPassword = process.env.SUPER_ADMIN_PASSWORD;
+
+  if (!superAdminEmail || !superAdminPassword) {
+    throw new Error('SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD environment variables are required for E2E tests');
+  }
 
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext();

@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withAdminAuth, withContentManagerAuth, withSuperAdminAuth } from "@/lib/auth/server";
-import { MembershipHandler, isMembershipResource } from "@/lib/membership-handler";
+import { withAuthGuard } from "@/lib/auth/server";
+import { getSupabaseServer } from "@/lib/supabase/server";
 import { Repository } from "@/lib/repository";
-import { BookingHandler, isBookingResource } from "@/lib/booking-handler";
-import { resolveImageUrls } from "@/lib/media/resolver";
 import {
   validateResource,
   validateOrderBy,
@@ -24,8 +22,26 @@ import { validateMediaCategoryForMutation } from "@/lib/media/category-mapping";
 
 export const dynamic = "force-dynamic";
 
-/** Content resources that managers can access */
-const CONTENT_RESOURCES = new Set(["gallery", "testimonials", "website_pages"]);
+/** Content resources that managers (content_manager + admin) can access. */
+const CONTENT_RESOURCES = new Set([
+  "gallery",
+  "testimonials",
+  "website_pages",
+  "promotions",
+  "media_assets",
+  "faqs",
+  "hero_slides",
+  "nav_cards",
+  "package_cards",
+  "page_features",
+  "page_seo",
+  "trust_badges",
+  "sections",
+  "info_cards",
+  "room_layouts",
+  "service-card-types",
+  "service_categories",
+]);
 
 /** Resources reserved for SUPER ADMIN — commerce/product definitions AND staff
  *  role/profile administration. Role & profile writes must never be admin-writable
@@ -189,11 +205,7 @@ const result = await repo.findAll(resource, {
         });
       } catch (error) {
         console.error(`[${resource}] GET error:`, error);
-        // Include more details in development
-        const details = process.env.NODE_ENV === "development" && error instanceof Error 
-          ? { message: error.message, name: error.name }
-          : undefined;
-        return NextResponse.json({ error: "Internal server error", ...(details ? { details } : {}) }, { status: 500 });
+        throw error;
       }
    })(req, context);
 };
@@ -319,7 +331,7 @@ export const POST = async (req: NextRequest, context: { params: Promise<{ resour
       return NextResponse.json(created, { status: 201 });
     } catch (error) {
       console.error(`[${resource}] POST error:`, error);
-      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+      throw error;
     }
   })(req, context);
 };

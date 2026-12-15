@@ -1,10 +1,11 @@
 ﻿import { defineConfig, devices } from '@playwright/test';
 
 /**
- * ZT Lounge Runtime Production Acceptance Test Suite
- * 
- * Configuration for Playwright E2E testing with real authentication
- * and database verification.
+ * ZT Lounge UI Inspection & Visual Regression Test Suite
+ *
+ * Configuration for Playwright E2E testing with desktop, tablet and mobile
+ * viewports, visual regression testing, screenshot capture, browser console
+ * and failed network request reporting.
  */
 
 export default defineConfig({
@@ -26,22 +27,33 @@ export default defineConfig({
     baseURL: process.env.BASE_URL || 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    //
   },
+  // Global hook: capture browser console errors and failed network requests
+  // for every test. Reports are written to test-results/console-network.log.
   globalSetup: './tests/e2e/setup/global-setup.ts',
   globalTeardown: './tests/e2e/setup/global-teardown.ts',
   projects: [
     {
-      name: 'chromium',
+      name: 'chromium-desktop',
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'chromium-tablet',
+      use: { ...devices['iPad Pro 11'] },
+    },
+    {
+      name: 'chromium-mobile',
+      use: { ...devices['Pixel 7'] },
     },
   ],
   webServer: {
-    command: 'npm run dev',
+    command: 'pnpm run dev',
     url: 'http://localhost:3000',
     reuseExistingServer: true,
     timeout: 120 * 1000,
   },
-    timeout: 120 * 1000,
+  timeout: 120 * 1000,
   expect: {
     timeout: 10 * 1000,
   },

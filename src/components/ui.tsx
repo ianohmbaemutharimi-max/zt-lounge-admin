@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useId } from "react";
 import { X, Inbox, LoaderCircle } from "lucide-react";
 import { cn, STATUS_STYLES } from "@/lib/utils";
 import type { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, ComponentType, SVGProps, KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -9,26 +9,30 @@ import type { ReactNode, ButtonHTMLAttributes, InputHTMLAttributes, SelectHTMLAt
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div className={cn("rounded-2xl border border-edge bg-panel", className)}>{children}</div>
+    <div className={cn("rounded-2xl border border-workspace bg-workspace-card", className)}>{children}</div>
   );
 }
 
-export function PageHeader({
-  title,
-  subtitle,
-  actions,
-}: {
-  title: string;
-  subtitle?: string;
-  actions?: ReactNode;
-}) {
+export function CardHeader({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
-      </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    <div className={cn("flex flex-col space-y-1.5 p-6", className)}>
+      {children}
+    </div>
+  );
+}
+
+export function CardTitle({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <h3 className={cn("text-lg font-semibold leading-none tracking-tight", className)}>
+      {children}
+    </h3>
+  );
+}
+
+export function CardContent({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div className={cn("p-6 pt-0", className)}>
+      {children}
     </div>
   );
 }
@@ -40,21 +44,29 @@ type BtnVariant = "gold" | "ghost" | "danger" | "outline";
 export function Button({
   variant = "gold",
   className,
+  disabled,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant }) {
   const styles: Record<BtnVariant, string> = {
-    gold: "bg-gold text-black hover:bg-gold-soft font-semibold",
-    ghost: "text-stone-300 hover:bg-panel-2 hover:text-white",
-    outline: "border border-edge text-stone-200 hover:border-gold/60 hover:text-gold",
+    gold: "bg-accent-gold text-primary hover:bg-accent-gold-hover font-semibold",
+    ghost: "text-secondary hover:bg-workspace-subtle hover:text-primary",
+    outline: "border border-workspace text-primary hover:border-accent-gold hover:text-accent-gold",
     danger: "bg-rose-600/15 text-rose-400 border border-rose-600/30 hover:bg-rose-600/25",
     };
+  
+  // Ensure proper disabled state handling
+  const isDisabled = disabled || (props as any).disabled;
+  
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-accent-gold/40 focus:ring-offset-2",
+        isDisabled ? "disabled:cursor-not-allowed disabled:opacity-50" : "",
         styles[variant],
         className
       )}
+      disabled={isDisabled}
+      aria-disabled={isDisabled}
       {...props}
     >
       {props.children}
@@ -65,22 +77,69 @@ export function Button({
 /* ── Form controls ─────────────────────────────────────────────── */
 
 const fieldCls =
-  "w-full rounded-xl border border-edge bg-panel-2 px-3 py-2 text-sm text-stone-100 placeholder:text-stone-500 outline-none focus:border-gold/60 focus:ring-1 focus:ring-gold/40";
+  "w-full rounded-xl border border-workspace bg-workspace-subtle px-3 py-2 text-sm text-primary placeholder:text-secondary outline-none focus:border-accent-gold focus:ring-1 focus:ring-accent-gold/40 transition-colors";
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(fieldCls, className)} {...props} />;
+export function Input({ 
+  className, 
+  required, 
+  disabled, 
+  id,
+  ...props 
+}: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      className={cn(fieldCls, className)}
+      required={required}
+      disabled={disabled}
+      id={id}
+      aria-required={required}
+      aria-disabled={disabled}
+      {...props}
+    />
+  );
 }
 
-export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+export function Select({ 
+  className, 
+  required, 
+  disabled, 
+  id,
+  children, 
+  ...props 
+}: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(fieldCls, "appearance-none", className)} {...props}>
+    <select
+      className={cn(fieldCls, "appearance-none", className)}
+      required={required}
+      disabled={disabled}
+      id={id}
+      aria-required={required}
+      aria-disabled={disabled}
+      {...props}
+    >
       {children}
     </select>
   );
 }
 
-export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(fieldCls, "min-h-24", className)} {...props} />;
+export function Textarea({ 
+  className, 
+  required, 
+  disabled, 
+  id,
+  ...props 
+}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      className={cn(fieldCls, "min-h-24", className)}
+      required={required}
+      disabled={disabled}
+      id={id}
+      aria-required={required}
+      aria-disabled={disabled}
+      {...props}
+    />
+  );
 }
 
 export function Field({
@@ -88,19 +147,34 @@ export function Field({
   error,
   children,
   className,
+  required,
 }: {
   label: string;
   error?: string;
   children: ReactNode;
   className?: string;
+  required?: boolean;
 }) {
+  const id = useId();
+  const errorId = error ? id : undefined;
+  
   return (
-    <label className={cn("block", className)}>
+    <label className={cn("block", className)} htmlFor={errorId ? undefined : undefined}>
       <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted">
         {label}
+        {required && <span className="text-rose-400 ml-1" aria-label="required">*</span>}
       </span>
       {children}
-      {error && <span className="mt-1 block text-xs text-rose-400">{error}</span>}
+      {error && (
+        <span 
+          id={errorId}
+          className="mt-1 block text-xs text-rose-400"
+          role="alert"
+          aria-live="polite"
+        >
+          {error}
+        </span>
+      )}
     </label>
   );
 }
@@ -141,17 +215,17 @@ export function Toggle({
         }
       }}
       disabled={disabled}
-      className="flex items-center gap-2 text-sm text-stone-300"
+      className="flex items-center gap-2 text-sm text-secondary"
     >
       <span
         className={cn(
           "relative h-5 w-9 rounded-full transition-colors",
-          checked ? "bg-gold" : "bg-edge"
+          checked ? "bg-accent-gold" : "bg-workspace-subtle"
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 h-4 w-4 rounded-full bg-black transition-all",
+            "absolute top-0.5 h-4 w-4 rounded-full bg-primary transition-all",
             checked ? "left-4.5" : "left-0.5"
           )}
         />
@@ -183,20 +257,20 @@ export function MetricCard({
   trend?: { value: number; label: string };
 }) {
   return (
-    <Card className="p-5">
+    <Card className="p-5 bg-workspace-card border border-workspace">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-muted">{title}</p>
-          <p className="mt-2 text-2xl font-semibold text-white">{value}</p>
-          {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+          <p className="text-xs font-medium uppercase tracking-wider text-secondary">{title}</p>
+          <p className="mt-2 text-2xl font-semibold text-primary">{value}</p>
+          {hint && <p className="mt-1 text-xs text-secondary">{hint}</p>}
           {trend && (
-            <p className={cn("mt-1 text-xs font-medium", trend.value >= 0 ? "text-emerald-400" : "text-rose-400")}>
+            <p className={cn("mt-1 text-xs font-medium", trend.value >= 0 ? "text-success" : "text-destructive")}>
               {trend.value >= 0 ? "↑" : "↓"} {Math.abs(trend.value)}% {trend.label}
             </p>
           )}
         </div>
-        <div className="rounded-xl bg-gold/10 p-2.5">
-          <Icon className="h-5 w-5 text-gold" />
+        <div className="rounded-xl bg-accent-gold-light p-2.5">
+          <Icon className="h-5 w-5 text-accent-gold" />
         </div>
       </div>
     </Card>
@@ -204,7 +278,7 @@ export function MetricCard({
 }
 
 export function Badge({ status, children }: { status?: string; children: ReactNode }) {
-  const style = (status && STATUS_STYLES[status]) || "bg-zinc-500/10 text-zinc-300 border-zinc-500/30";
+  const style = (status && STATUS_STYLES[status]) || "bg-workspace-subtle text-secondary border border-workspace/50";
   return (
     <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize", style)}>
       {children}
@@ -214,8 +288,8 @@ export function Badge({ status, children }: { status?: string; children: ReactNo
 
 export function Spinner({ label = "Loading…" }: { label?: string }) {
   return (
-    <div role="status" aria-live="polite" className="flex flex-col items-center justify-center gap-3 py-20 text-muted">
-      <LoaderCircle className="h-8 w-8 animate-spin text-gold" />
+    <div role="status" aria-live="polite" className="flex flex-col items-center justify-center gap-3 py-20 text-secondary">
+      <LoaderCircle className="h-8 w-8 animate-spin text-accent-gold" />
       <p className="text-sm">{label}</p>
     </div>
   );
@@ -231,12 +305,12 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-edge py-16 text-center">
-      <div className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-panel-2">
-        <Inbox className="h-6 w-6 text-gold" />
+    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-workspace py-16 text-center">
+      <div className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-workspace-subtle">
+        <Inbox className="h-6 w-6 text-accent-gold" />
       </div>
-      <p className="font-medium text-stone-200">{title}</p>
-      {description && <p className="max-w-sm text-sm text-muted">{description}</p>}
+      <p className="font-medium text-primary">{title}</p>
+      {description && <p className="max-w-sm text-sm text-secondary">{description}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>
   );
@@ -294,12 +368,12 @@ export function Toaster({ toasts }: { toasts: Toast[] }) {
           key={t.id}
           role="alert"
           className={cn(
-            "rounded-xl border bg-panel px-4 py-3 shadow-2xl backdrop-blur",
-            toastColors[t.status || ""] || "border-edge text-stone-200"
+            "rounded-xl border bg-workspace-card px-4 py-3 shadow-2xl backdrop-blur",
+            toastColors[t.status || ""] || "border-workspace text-secondary"
           )}
         >
           <p className="text-sm font-medium">{t.title}</p>
-          {t.description && <p className="text-xs text-muted">{t.description}</p>}
+          {t.description && <p className="text-xs text-secondary">{t.description}</p>}
         </div>
       ))}
     </div>
@@ -322,6 +396,7 @@ export function Modal({
   wide?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   // Close on Escape + trap focus inside the dialog while open
   useEffect(() => {
@@ -330,7 +405,7 @@ export function Modal({
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
-    panel?.focus();
+    titleRef.current?.focus();
 
     const focusableSelector =
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -372,21 +447,31 @@ export function Modal({
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={title}
+      aria-labelledby={title}
       onClick={onClose}
     >
       <div
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          "max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-edge bg-panel p-6 shadow-2xl outline-none sm:rounded-2xl",
+          "max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-workspace bg-workspace-card p-6 shadow-2xl outline-none sm:rounded-2xl",
           wide ? "sm:max-w-3xl" : "sm:max-w-lg"
         )}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white">{title}</h2>
-          <button onClick={onClose} aria-label="Close dialog" className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-white">
+          <h2 
+            ref={titleRef}
+            id="modal-title"
+            className="text-lg font-semibold text-primary"
+          >
+            {title}
+          </h2>
+          <button 
+            onClick={onClose} 
+            aria-label="Close dialog" 
+            className="rounded-lg p-1.5 text-secondary hover:bg-workspace-subtle hover:text-primary focus:outline-none focus:ring-2 focus:ring-accent-gold/40 focus:ring-offset-2"
+          >
             <X className="h-5 w-5" />
           </button>
         </div>

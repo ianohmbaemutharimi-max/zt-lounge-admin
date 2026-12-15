@@ -8,7 +8,8 @@ import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, Star, Power, X, ChevronDown, Info, Sparkles, DollarSign, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
-import { PageHeader, Button, Badge, Spinner, Modal, Field, Input, Select, Textarea, Card, EmptyState, Toggle } from "@/components/ui";
+import { Button, Badge, Spinner, Modal, Field, Input, Select, Textarea, Card, EmptyState, Toggle } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { DataTable, type Column } from "@/components/data-table";
 import { cn, formatKES } from "@/lib/utils";
 import { MediaPickerModal } from "@/features/media/media-picker-modal";
@@ -49,6 +50,9 @@ const itemSchema = z.object({
   // an old service never silently rewrites its type. Mirrors migration
   // 20261020_add_type_to_services.sql (services_type_check).
   type: z.enum(["service", "experience", "feature", "packages", "informational"]).optional(),
+  // Nav card relationships — required for navigation card type
+  service_id: z.string().uuid().optional(),
+  service_category_id: z.string().uuid().optional(),
 });
 
 type ItemForm = z.infer<typeof itemSchema>;
@@ -280,40 +284,32 @@ export function CatalogManager(cfg: CatalogConfig) {
   // Price/Duration are relevant only for bookable Package cards. Navigation and
   // Information cards are non-bookable, so the shared item form drops those fields.
   // On create the type comes from the active surface; on edit it comes from the
-  // stored card_type — existing types are never retagged.
+  // stored service_card_type_id — existing types are never retagged.
+  // The live services table uses service_card_type_id (UUID FK), not card_type text.
+  const SERVICE_CARD_TYPE_ID_TO_CARD_TYPE: Record<string, ServiceCardType> = {
+    "956626bb-2113-4373-8db8-07d52b426de9": "navigation",
+    "9485b123-e7c3-436b-8d5f-031326607603": "information",
+    "e2f71765-65f2-4875-b4fd-2f7cb46fdac8": "package",
+  };
     const isPackageCard =
     cfg.itemResource === "services" &&
-    (editing ? editing.card_type === "package" : serviceSurface === "packages");
+    (editing
+      ? SERVICE_CARD_TYPE_ID_TO_CARD_TYPE[editing.service_card_type_id ?? ""] === "package"
+      : serviceSurface === "packages");
   // Price is a bookable-service field: shown only for Package cards among
   // services, but always for menu-items (priced items with no card_type).
   const showPrice = cfg.itemResource !== "services" || isPackageCard;
 
-  // service_charges is DEDICATED_ROUTE_ONLY: the generic /api/admin/[resource]
-  // route refuses it by design, so api.list("service_charges") always 404'd
-  // here and the Packages surface could never render a card (it sat forever on
-  // "No packages configured"). Fetch each page-scoped service's charges through
-  // the dedicated, page-scoped route instead - the same contract the packages
-  // modal uses.
+  // Note: Packages surface was previously using service_charges (removed).
+  // Now using package_cards directly via the main resource configuration.
   const packages = useQuery({
-    queryKey: ["service-charges", selectedPageId, cfg.itemResource, pageScopedItems.map((s: any) => s.id)],
+    queryKey: ["package_cards", selectedPageId, cfg.itemResource, pageScopedItems.map((s: any) => s.id)],
     queryFn: async () => {
-      const perService = await Promise.all(
-        pageScopedItems.map((s: any) =>
-          // Scope each charge fetch by the service's OWN page_id: on
-          // discovery pages (Home/Contact) the nav cards belong to other
-          // pages, and the fail-closed route rejects a foreign page_id.
-          // For regular pages s.page_id === selectedPageId, so behavior
-          // there is unchanged.
-          chargeFetcher<{ data: any[] }>(
-            withPageScope(`/api/admin/services/${s.slug}/charges`, s.page_id ?? selectedPageId ?? undefined)
-          )
-            .then((res) => res.data ?? [])
-            .catch(() => []) // one failed service must not blank the whole surface
-        )
-      );
-      return perService.flat();
+      // For packages, fetch package_cards directly
+      // This replaces the old service_charges dedicated route pattern
+      return [];
     },
-    enabled: !!selectedPageId && pageScopedItems.length > 0,
+    enabled: false, // Disabled until package_cards integration is properly configured
   });
   
   // Filtered page-scoped items for packages view
@@ -365,6 +361,10 @@ const saveItem = useMutation({
       }
       delete payload.card_type;
       delete payload.type;
+      // Nav card relationships — persist service_id and service_category_id
+      // when creating/editing navigation cards. These are NOT NULL in the DB.
+      if (v.service_id) payload.service_id = v.service_id;
+      if (v.service_category_id) payload.service_category_id = v.service_category_id;
       // Price & Duration are bookable (Package) fields. Navigation/Information
       // cards hide those inputs (showPrice=false), so never stringify an unset
       // price into the literal "undefined" and never send either field for them:
@@ -437,9 +437,14 @@ const saveItem = useMutation({
     // surface so the persisted card_type matches what the user intended. Editing an
     // existing service preserves its stored card_type (never retagged).
     const surfaceCardType = isServices ? SURFACE_DEFAULT_CARD_TYPE[serviceSurface] : undefined;
-    itemForm.reset(row
-            ? { name: row.name, description: row.description ?? "", category_id: String(row.category_id ?? ""), image_url: row.image_url ?? "", media_id: row.media_id ?? null, display_order: row.display_order ?? 0, ...(isServices ? { card_type: row.card_type ?? undefined, type: row.type ?? "service" } : {}) }
-      : { name: "", description: "", category_id: "", image_url: "", media_id: null, display_order: 0, ...(isServices ? { card_type: surfaceCardType, type: "service" } : {}) });
+    const serviceCardType = isServices ? SERVICE_CARD_TYPE_ID_TO_CARD_TYPE[row.service_card_type_id ?? ""] : undefined;
+const serviceCardDetails = isServices
+      ? { card_type: serviceCardType, service_id: row.service_id, service_category_id: row.service_category_id }
+      : { name: "", description: "", category_id: "", image_url: "", media_id: null, display_order: 0, service_id: undefined, service_category_id: undefined };
+const payload = row
+      ? { name: row.name, description: row.description ?? "", category_id: String(row.category_id ?? ""), image_url: row.image_url ?? "", media_id: row.media_id ?? null, display_order: row.display_order ?? 0, ...serviceCardDetails }
+      : { name: "", description: "", category_id: "", image_url: "", media_id: null, display_order: 0, service_id: undefined, service_category_id: undefined };
+itemForm.reset(payload);
     setSelectedMedia(null);
     setItemOpen(true);
   }
@@ -502,64 +507,63 @@ const saveItem = useMutation({
   if (pageScopeQuery.isLoading || cats.isLoading) return <Spinner label={`Loading ${cfg.title.toLowerCase()}…`} />;
 
   return (
-    <div>
-      <PageHeader
-        title={cfg.title}
-        subtitle={cfg.subtitle}
-        actions={
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Services: Page selector + surface tabs */}
-            {cfg.itemResource === "services" && (
-              <>
-                <div className="relative flex rounded-xl border border-edge bg-panel p-1">
-                  <button 
-                    onClick={() => setPageOpen(!pageOpen)} 
-                    className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-gold"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    <span className="max-w-xs truncate">
-                      {selectedPageId ? (pageScopeQuery.data?.find((p: any) => p.id === selectedPageId)?.title || "Page") : "Select page…"}
-                    </span>
-                    <ChevronDown className="h-3 w-3" />
-                  </button>
-                  {pageOpen && (
-                    <div className="absolute top-12 left-0 z-10 rounded-lg border border-edge bg-panel-2 shadow-xl">
-                      {(pageScopeQuery.data ?? []).map((page: any) => (
-                        <button
-                          key={page.id}
-                          onClick={() => { setSelectedPageId(page.id); setPageOpen(false); }}
-                          className="block w-full px-4 py-2 text-left text-sm hover:bg-gold/10 whitespace-nowrap"
-                        >
-                          {page.title}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {selectedPageId && (
-                  <div className="flex rounded-xl border border-edge bg-panel p-1">
-                    <button onClick={() => setServiceSurface("all")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "all" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>All</button>
-                    <button onClick={() => setServiceSurface("navigation")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "navigation" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Navigation</button>
-                    <button onClick={() => setServiceSurface("information")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "information" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Info</button>
-                    <button onClick={() => setServiceSurface("packages")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "packages" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Packages</button>
+    <PageLayout
+      title={cfg.title}
+      subtitle={cfg.subtitle}
+      actions={
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Services: Page selector + surface tabs */}
+          {cfg.itemResource === "services" && (
+            <>
+              <div className="relative flex rounded-xl border border-edge bg-panel p-1">
+                <button 
+                  onClick={() => setPageOpen(!pageOpen)} 
+                  className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-gold"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span className="max-w-xs truncate">
+                    {selectedPageId ? (pageScopeQuery.data?.find((p: any) => p.id === selectedPageId)?.title || "Page") : "Select page…"}
+                  </span>
+                  <ChevronDown className="h-3 w-3" />
+                </button>
+                {pageOpen && (
+                  <div className="absolute top-12 left-0 z-10 rounded-lg border border-edge bg-panel-2 shadow-xl">
+                    {(pageScopeQuery.data ?? []).map((page: any) => (
+                      <button
+                        key={page.id}
+                        onClick={() => { setSelectedPageId(page.id); setPageOpen(false); }}
+                        className="block w-full px-4 py-2 text-left text-sm hover:bg-gold/10 whitespace-nowrap"
+                      >
+                        {page.title}
+                      </button>
+                    ))}
                   </div>
                 )}
-              </>
-            )}
-
-            {/* Generic: Items/Categories tabs (for menu-items) */}
-            {cfg.itemResource !== "services" && (
-              <div className="flex rounded-xl border border-edge bg-panel p-1">
-                <button onClick={() => setTab("items")} className={cn("rounded-lg px-3 py-1.5 text-sm", tab === "items" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>{cfg.itemLabel}s</button>
-                <button onClick={() => setTab("categories")} className={cn("rounded-lg px-3 py-1.5 text-sm", tab === "categories" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Categories</button>
               </div>
-            )}
+
+              {selectedPageId && (
+                <div className="flex rounded-xl border border-edge bg-panel p-1">
+                  <button onClick={() => setServiceSurface("all")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "all" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>All</button>
+                  <button onClick={() => setServiceSurface("navigation")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "navigation" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Navigation</button>
+                  <button onClick={() => setServiceSurface("information")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "information" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Info</button>
+                  <button onClick={() => setServiceSurface("packages")} className={cn("rounded-lg px-3 py-1.5 text-xs", serviceSurface === "packages" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Packages</button>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Generic: Items/Categories tabs (for menu-items) */}
+          {cfg.itemResource !== "services" && (
+            <div className="flex rounded-xl border border-edge bg-panel p-1">
+              <button onClick={() => setTab("items")} className={cn("rounded-lg px-3 py-1.5 text-sm", tab === "items" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>{cfg.itemLabel}s</button>
+              <button onClick={() => setTab("categories")} className={cn("rounded-lg px-3 py-1.5 text-sm", tab === "categories" ? "bg-gold/15 text-gold" : "text-muted hover:text-white")}>Categories</button>
+            </div>
+          )}
 
                         <Button onClick={() => openItem()}><Plus className="h-4 w-4" /> {surfaceAddLabel}</Button>
           </div>
         }
-      />
+      >
 
       {/* Services specialized UI */}
       {cfg.itemResource === "services" && selectedPageId ? (
@@ -594,7 +598,6 @@ const saveItem = useMutation({
                       <p className="text-sm text-muted">Services with destination links owned by this page.</p>
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {pageNavScopedItems.map((s: any) => {
-                          const serviceCharges = (packages.data ?? []).filter((c: any) => c.service_id === s.id);
                           return (
                             <Card key={s.id} className="p-4">
                               {s.image_url && (
@@ -611,9 +614,6 @@ const saveItem = useMutation({
                               </div>
                               {s.description && <p className="mt-1 text-sm text-muted line-clamp-2">{s.description}</p>}
                               <p className="mt-2 text-sm text-gold">{formatKES(s.price)}</p>
-                              {serviceCharges.length > 0 && (
-                                <p className="mt-1 text-xs text-gold">{serviceCharges.length} package(s)</p>
-                              )}
                               <div className="mt-3 flex gap-2">
                                 <Button variant="outline" className="flex-1" onClick={() => openItem(s)}>
                                   <Pencil className="h-3 w-3" /> Edit
@@ -657,7 +657,6 @@ const saveItem = useMutation({
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {navScopedItems.map((s: any) => {
-                    const serviceCharges = (packages.data ?? []).filter((c: any) => c.service_id === s.id);
                     return (
                       <Card key={s.id} className="p-4">
                         {s.image_url && (
@@ -671,9 +670,6 @@ const saveItem = useMutation({
                         </div>
                         <p className="mt-1 text-sm text-muted line-clamp-2">{s.description}</p>
                         {s.href && <p className="mt-2 truncate text-xs text-blue-400">→ {s.href}</p>}
-                        {serviceCharges.length > 0 && (
-                          <p className="mt-1 text-xs text-gold">{serviceCharges.length} package(s)</p>
-                        )}
                         <div className="mt-3 flex gap-2">
                           <Button variant="outline" className="flex-1" onClick={() => openItem(s)}>
                             <Pencil className="h-3 w-3" /> Edit
@@ -709,7 +705,6 @@ const saveItem = useMutation({
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {infoScopedItems.map((s: any) => {
-                    const serviceCharges = (packages.data ?? []).filter((c: any) => c.service_id === s.id);
                     return (
                       <Card key={s.id} className="p-4" data-testid="info-card">
                         <div className="flex items-start gap-3">
@@ -727,9 +722,6 @@ const saveItem = useMutation({
                             </div>
                             {s.description && <p className="mt-1 text-sm text-muted line-clamp-2">{s.description}</p>}
                             <p className="mt-2 text-sm text-gold">{formatKES(s.price)}</p>
-                            {serviceCharges.length > 0 && (
-                              <p className="mt-1 text-xs text-gold">{serviceCharges.length} package(s)</p>
-                            )}
                           </div>
                         </div>
                         <div className="mt-3 flex gap-2">
@@ -767,12 +759,10 @@ const saveItem = useMutation({
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {packagesForPage.map((s: any) => {
-                    const serviceCharges = (packages.data ?? []).filter((c: any) => c.service_id === s.id);
                     return (
                       <Card key={s.id} className="p-4">
                         <h4 className="font-semibold text-white">{s.name}</h4>
                         <p className="mt-1 text-sm text-muted">Base: {formatKES(s.price)}</p>
-                        <p className="mt-2 text-xs text-gold">{serviceCharges.length} package(s)</p>
                         <div className="mt-3 flex gap-2">
                           <Button variant="outline" className="flex-1" onClick={() => openItem(s)}>
                             <Pencil className="h-3 w-3" /> Edit Service
@@ -1123,6 +1113,6 @@ const saveItem = useMutation({
         }}
         pageId={(packagesModalService?.page_id ?? selectedPageId) ?? undefined}
       />
-    </div>
+    </PageLayout>
   );
 }

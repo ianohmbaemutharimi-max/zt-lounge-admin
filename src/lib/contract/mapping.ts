@@ -103,6 +103,52 @@ const FIELD_MAPS: Record<string, Record<string, string>> = {
     replied_at: "repliedAt",
     created_at: "createdAt",
   },
+  // booking_history: maps snake_case DB columns to camelCase UI fields
+  booking_history: {
+    id: "id",
+    booking_id: "bookingId",
+    changed_by: "changedBy",
+    from_status: "fromStatus",
+    to_status: "toStatus",
+    created_at: "createdAt",
+  },
+  // booking_notes: maps snake_case DB columns to camelCase UI fields
+  booking_notes: {
+    id: "id",
+    booking_id: "bookingId",
+    author_id: "authorId",
+    note: "note",
+    created_at: "createdAt",
+  },
+  sections: {
+    id: "id",
+    page_id: "pageId",
+    section_type: "sectionType",
+    section_type_id: "sectionTypeId",
+    title: "title",
+    content: "content",
+    display_order: "displayOrder",
+    is_active: "isActive",
+    config: "config",
+    anchor: "anchor",
+    service_category_id: "serviceCategoryId",
+    service_card_type_id: "serviceCardTypeId",
+    display_all_service_categories: "displayAllServiceCategories",
+    service_card_types_filter: "serviceCardTypesFilter",
+    service_display_mode: "serviceDisplayMode",
+    created_at: "createdAt",
+    updated_at: "updatedAt",
+  },
+  "service-card-types": {
+    id: "id",
+    name: "name",
+    slug: "slug",
+    description: "description",
+    display_order: "displayOrder",
+    is_active: "isActive",
+    created_at: "createdAt",
+    updated_at: "updatedAt",
+  },
   // Add more resources as needed
 };
 

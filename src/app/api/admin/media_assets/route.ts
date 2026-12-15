@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withSuperAdminAuth } from "@/lib/auth/server";
+import { withAuthGuard } from "@/lib/auth/server";
 import { z } from "zod";
 
 /**
@@ -37,8 +37,7 @@ const RegisterSchema = z.object({
   description: z.string().optional(),
 });
 
-export const POST = withSuperAdminAuth(
-  async (req: NextRequest, ctx: Record<string, any>, auth) => {
+export const POST = withAuthGuard("media_assets", "create", async (req: NextRequest, ctx: Record<string, any>, auth) => {
     try {
       // Authorization: super_admin only (enforced by withSuperAdminAuth wrapper)
 

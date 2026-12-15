@@ -18,10 +18,14 @@ function LoginForm() {
   // browser (when `window` exists). During SSR `supabaseRef.current` stays
   // null and is never accessed by event handlers.
   const supabaseRef = useRef<SupabaseClient | null>(null);
-  if (supabaseRef.current === null && typeof window !== "undefined") {
-    supabaseRef.current = getSupabaseBrowser();
-  }
-  const supabase = supabaseRef.current!;
+  
+  useEffect(() => {
+    if (typeof window !== "undefined" && supabaseRef.current === null) {
+      supabaseRef.current = getSupabaseBrowser();
+    }
+  }, []);
+  
+  const supabase = supabaseRef.current;
 
   // Loop 65: destination the user was trying to reach before being sent to
   // /login (e.g. "/dashboard/bookings"). Validated as a safe internal
@@ -29,9 +33,14 @@ function LoginForm() {
   const redirectTo = postLoginPath(searchParams.get("redirect"));
 
   // Derive error from search params instead of setState in effect
-  const initialError = searchParams.get("error") === "profile_not_found"
-    ? "User profile not found. Please contact support."
-    : null;
+  const errorParam = searchParams.get("error");
+  const messageParam = searchParams.get("message");
+  const initialError = 
+    errorParam === "profile_not_found"
+      ? "User profile not found. Please contact support."
+      : errorParam === "inactive_account"
+      ? messageParam || "Your account is not activated. Contact a super admin."
+      : null;
   const [error, setError] = useState<string | null>(initialError);
 
   const logLoginAttempt = useCallback(async (success: boolean, failureReason?: string) => {
@@ -54,6 +63,12 @@ function LoginForm() {
     e.preventDefault();
     setError(null);
     setLoading(true);
+
+    if (!supabase) {
+      setError("Supabase client not available");
+      setLoading(false);
+      return;
+    }
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -79,7 +94,7 @@ function LoginForm() {
           ? profile.roles[0]?.name
           : (profile as any)?.roles?.name;
 
-        if (!userRole || !["super_admin", "admin"].includes(userRole)) {
+        if (!userRole || !["super_admin", "admin", "content_manager"].includes(userRole)) {
           await supabase.auth.signOut();
           setError("Access denied. Admin privileges required.");
           await logLoginAttempt(false, "Access denied - insufficient role");

@@ -75,7 +75,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="bg-ink text-stone-100 antialiased">
+      <body className="bg-workspace text-primary antialiased">
         <Providers>
           <AuthProvider>
             {children}

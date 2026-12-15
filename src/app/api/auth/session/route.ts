@@ -14,7 +14,7 @@ export async function GET() {
     ok: true,
     user: {
       id: result.session.user.id,
-      email: result.session.user.email,
+      email: result.session.user.email ?? null,
       role: result.session.user.role,
     },
     profile: result.session.profile,

@@ -11,12 +11,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAdminAuth } from '@/lib/auth/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
+import type { Database } from '@/types/supabase';
 
 export const PATCH = withAdminAuth(async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) => {
-  const admin = getSupabaseAdmin();
+  const admin = getSupabaseAdmin() as any;
   const { id } = await params;
 
   try {
@@ -39,7 +40,7 @@ export const PATCH = withAdminAuth(async (
       // Map 'approved' to DB column 'is_visible'
       const result = await admin
         .from('testimonials')
-        .update({ is_visible: approved, is_featured })
+        .update({ is_visible: approved, is_featured: is_featured })
         .eq('id', id)
         .select()
         .single();

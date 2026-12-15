@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Button, Card, PageHeader, Toggle, Modal, Toaster } from "@/components/ui";
+import { Button, Card, Toggle, Modal, Toaster } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { Clock, CheckCircle, XCircle, User, Trash2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -39,11 +40,6 @@ export default function TeamPage() {
   const [deleting, setDeleting] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchInvitations();
-    fetchTeam();
-  }, []);
-
   const fetchTeam = async () => {
     try {
       const res = await fetch("/api/admin/team-directory");
@@ -68,6 +64,13 @@ export default function TeamPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const loadData = async () => {
+      await Promise.all([fetchInvitations(), fetchTeam()]);
+    };
+    loadData();
+  }, []);
 
   const handleRevoke = async (id: string) => {
     try {
@@ -153,16 +156,15 @@ export default function TeamPage() {
     new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
   return (
-    <div>
-      <PageHeader
-        title="Team Management"
-        subtitle="Invite and manage team members"
-        actions={
-          <Button variant="gold" onClick={() => setShowInvite(true)}>
-            Invite Team Member
-          </Button>
-        }
-      />
+    <PageLayout
+      title="Team Management"
+      subtitle="Invite and manage team members"
+      actions={
+        <Button variant="gold" onClick={() => setShowInvite(true)}>
+          Invite Team Member
+        </Button>
+      }
+    >
 
       {showInvite && (
         <InviteTeamMemberDialog
@@ -176,7 +178,7 @@ export default function TeamPage() {
 
       {pendingDelete && (
         <Modal open onClose={() => setPendingDelete(null)} title="Remove team member?">
-          <p className="text-sm text-stone-300 mb-4">
+          <p className="text-sm text-secondary mb-4">
             {pendingDelete.full_name || pendingDelete.email} will lose access. History is preserved.
           </p>
           <div className="flex justify-end gap-2">
@@ -195,27 +197,27 @@ export default function TeamPage() {
       {team.length > 0 && (
         <Card className="mb-6">
           <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="text-sm font-medium text-stone-300">Team members</h2>
-            <span className="text-xs text-stone-500">
+            <h2 className="text-sm font-medium text-secondary">Team members</h2>
+            <span className="text-xs text-muted">
               {team.filter((m) => m.is_active).length} active · {team.length} total
             </span>
           </div>
-          <div className="divide-y divide-edge">
+          <div className="divide-y divide-workspace">
             {team.map((member) => {
               const isSelf = profile?.id === member.profile_id;
               return (
                 <div
                   key={member.profile_id}
-                  className="p-4 flex items-center justify-between hover:bg-panel-2"
+                  className="p-4 flex items-center justify-between hover:bg-workspace-subtle"
                 >
                   <div className="flex items-center gap-3">
-                    <User className="w-4 h-4 text-stone-400" />
+                    <User className="w-4 h-4 text-muted" />
                     <div>
-                      <p className="text-stone-100 font-medium">
+                      <p className="text-primary font-medium">
                         {member.full_name || member.email || "Unknown"}
-                        {isSelf && <span className="text-xs text-stone-500 ml-2">(you)</span>}
+                        {isSelf && <span className="text-xs text-muted ml-2">(you)</span>}
                       </p>
-                      <p className="text-xs text-stone-400 mt-0.5">
+                      <p className="text-xs text-muted mt-0.5">
                         {member.email || "no email"} • Role: {member.role_name}
                         {member.is_active ? "" : " (inactive)"}
                         {member.last_sign_in_at &&
@@ -246,25 +248,25 @@ export default function TeamPage() {
       )}
 
       {loading ? (
-        <Card className="p-8 text-center text-stone-400">Loading...</Card>
+        <Card className="p-8 text-center text-secondary">Loading...</Card>
       ) : invitations.length === 0 ? (
-        <Card className="p-8 text-center text-stone-400">
+        <Card className="p-8 text-center text-secondary">
           No pending invitations
         </Card>
       ) : (
         <Card>
-          <div className="divide-y divide-edge">
+          <div className="divide-y divide-workspace">
             {invitations.map((inv) => (
               <div
                 key={inv.id}
-                className="p-4 flex items-center justify-between hover:bg-panel-2"
+                className="p-4 flex items-center justify-between hover:bg-workspace-subtle"
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     {getStatusIcon(inv.status)}
                     <div>
-                      <p className="text-stone-100 font-medium">{inv.email}</p>
-                      <p className="text-xs text-stone-400 mt-0.5">
+                      <p className="text-primary font-medium">{inv.email}</p>
+                      <p className="text-xs text-muted mt-0.5">
                         Role: {inv.roles?.name || 'Unknown'} • Invited: {formatDate(inv.created_at)}
                       </p>
                     </div>
@@ -291,6 +293,6 @@ export default function TeamPage() {
           </div>
         </Card>
       )}
-    </div>
+    </PageLayout>
   );
 }

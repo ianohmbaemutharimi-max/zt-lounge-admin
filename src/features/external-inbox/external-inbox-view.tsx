@@ -19,11 +19,11 @@ import {
 } from "lucide-react";
 import {
   Card,
-  PageHeader,
   Button,
   Badge,
   Spinner,
 } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 
 interface Connection {
   id: string;
@@ -218,11 +218,11 @@ export function ExternalInboxView() {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="External Inbox"
-        subtitle="Connect Gmail and WhatsApp so customer messages appear here."
-      />
+    <PageLayout
+      title="External Inbox"
+      subtitle="Connect Gmail and WhatsApp so customer messages appear here."
+    >
+      <div className="space-y-6">
 
       {/* One-shot notice */}
       {notice && (
@@ -425,6 +425,7 @@ export function ExternalInboxView() {
           </div>
         )}
       </Card>
-    </div>
+      </div>
+    </PageLayout>
   );
 }

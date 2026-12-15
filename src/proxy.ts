@@ -78,7 +78,7 @@ export async function proxy(req: NextRequest) {
   const { supabase, res } = createMiddlewareClient(req);
 
   // Refresh session — this may write a new token via setAll above.
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user } } = await supabase.auth.getUser();
 
   if (isPublic) {
     // Already logged in: redirect away from /login.
@@ -94,7 +94,7 @@ export async function proxy(req: NextRequest) {
     // would loop forever for a role the dashboard rejects:
     //   /login -> /dashboard (403) -> /login?redirect=/dashboard -> /login …
     // Non-admin sessions simply see the login page, exactly as before.
-    if (session?.user) {
+    if (user) {
       const { requireAdmin } = await import("@/lib/auth/server");
       const admin = await requireAdmin(req);
       if (admin.ok) {
@@ -117,7 +117,7 @@ export async function proxy(req: NextRequest) {
   }
 
   if (isAdmin) {
-    if (!session?.user) {
+    if (!user) {
       const loginUrl = new URL("/login", url);
       // Loop 65: preserve the full intended destination (path + query) so a
       // deep link such as /dashboard/messages?message=… survives login.
@@ -130,10 +130,19 @@ export async function proxy(req: NextRequest) {
     const result = await requireAdmin(req);
 
     if (!result.ok) {
-      const loginUrl = new URL("/login", url);
-      // Loop 65: same destination fidelity as the unauthenticated branch.
-      const dest = url.pathname + url.search;
-      return NextResponse.redirect(new URL(`/login?redirect=${encodeURIComponent(dest)}`, url));
+      // Inactive or missing profile: sign out and show friendly error.
+      // This prevents redirect loops (inactive user bounces between /login
+      // and /dashboard forever) and surfaces the activation requirement.
+      await supabase.auth.signOut();
+      return NextResponse.redirect(
+        new URL(
+          "/login?error=inactive_account&message=" +
+            encodeURIComponent(
+              "Your account is not activated. Contact a super admin."
+            ),
+          url
+        )
+      );
     }
 
     // SECURITY (Loop 59): the x-auth-role / x-auth-profile-id /

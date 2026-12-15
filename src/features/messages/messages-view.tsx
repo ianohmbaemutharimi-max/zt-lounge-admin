@@ -6,7 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { Mail, MailOpen, Trash2, Phone } from "lucide-react";
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
-import { PageHeader, Card, Spinner, EmptyState, Badge, Modal, Button } from "@/components/ui";
+import { Card, Spinner, EmptyState, Badge, Modal, Button } from "@/components/ui";
+import { PageLayout } from "@/components/page-layout";
 import { cn, timeAgo } from "@/lib/utils";
 
 /**
@@ -81,16 +82,15 @@ export function MessagesView() {
   const unreadCount = list.filter((m: any) => m.status === "new").length;
 
   return (
-    <div>
-      <PageHeader
-        title="Contact Inbox"
-        subtitle="Contact form submissions from the website."
-        actions={
-          <Badge status="pending">
-            {pendingCount > 0 ? `${pendingCount} pending` : `${unreadCount} unread`}
-          </Badge>
-        }
-      />
+    <PageLayout
+      title="Contact Inbox"
+      subtitle="Contact form submissions from the website."
+      actions={
+        <Badge status="pending">
+          {pendingCount > 0 ? `${pendingCount} pending` : `${unreadCount} unread`}
+        </Badge>
+      }
+    >
 
       {list.length === 0 ? (
         <EmptyState title="Inbox is empty" description="Messages from the website contact form will appear here." />
@@ -165,6 +165,6 @@ export function MessagesView() {
           </div>
         )}
       </Modal>
-    </div>
+    </PageLayout>
   );
 }

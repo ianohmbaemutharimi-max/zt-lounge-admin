@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withContentManagerAuth } from "@/lib/auth/server";
+import { withContentManagerAuth, withAdminAuth } from "@/lib/auth/server";
 import { Repository } from "@/lib/repository";
 import { BookingHandler, isBookingResource } from "@/lib/booking-handler";
 import { validateResource, validationError, notFoundError, errorResultToResponse } from "@/lib/validation/admin";
@@ -16,7 +16,7 @@ export const revalidate = 0;
  *   - sets bookings.customer_id and status='confirmed'.
  * A failed confirmation rolls the entire transaction back (no partial customer).
  */
-export const POST = withContentManagerAuth(
+export const POST = withAdminAuth(
   async (req, _ctx, auth) => {
     // Extract id from the URL path: /api/admin/bookings/<id>/confirm
     const url = new URL(req.url);
