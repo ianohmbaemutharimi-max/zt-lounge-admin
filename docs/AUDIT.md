@@ -41,6 +41,7 @@ Per the rules: Level 3+ marked UNVERIFIED unless run safely against a local/bran
 | Memberships | 2 | src/features/memberships/, src/app/api/admin/[resource]/route.ts | Create UNVERIFIED | Medium |
 | Settings | 2 | src/features/settings/settings-view.tsx | — | Low |
 | Team / Invitations | 2 | src/features/team/invite-dialog.tsx, src/app/api/admin/team-invitations/route.ts | Accept flow UNVERIFIED | Medium |
+| Staff Management | 2 | src/features/staff/staff-page.tsx, src/app/api/admin/staff/route.ts | TypeScript recovery, invitation workflow, API routes | Low |
 | Testimonials | 2 | src/features/testimonials/, src/app/api/admin/testimonials/route.ts | — | Low |
 | Promotions | 2 | src/features/promotions/, src/app/api/admin/promotions/route.ts | — | Low |
 | Media Library | 2 | src/features/media/, src/app/api/admin/media_assets/route.ts | — | Low |

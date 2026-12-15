@@ -14,7 +14,6 @@ export async function createInvitation(
   supabase: SupabaseClient,
   email: string,
   roleId: string,
-  invitedByProfileId: string,
   expirationDays: number = 14
 ): Promise<{ id: string; token: string; expiresAt: string }> {
   const normalizedEmail = normalizeEmail(email);
@@ -31,7 +30,6 @@ export async function createInvitation(
       email: normalizedEmail,
       token_hash: tokenHash,
       role_id: roleId,
-      invited_by: invitedByProfileId,
       status: "pending",
       expires_at: expiresAt.toISOString(),
     })

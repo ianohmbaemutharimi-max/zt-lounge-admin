@@ -43,7 +43,7 @@ export function createReadOnlySupabaseClient(): SupabaseClient<Database> {
  * All database operations should go through this function
  */
 export async function dbQuery<T>(
-  operation: () => Promise<T>,
+  operation: () => Promise<any>,
   operationType: "select" | "insert" | "update" | "delete"
 ): Promise<T> {
   try {
@@ -117,12 +117,12 @@ export async function dbTransaction<T>(
  * Used in route handlers to ensure proper error responses
  */
 export async function safeDbOperation<T>(
-  operation: () => Promise<T>,
+  operation: () => Promise<any>,
   operationType: "select" | "insert" | "update" | "delete" = "select"
-): Promise<{ data: T; error: null } | { data: null; error: { code: string; message: string } }> {
+): Promise<{ data: T | null; error: null } | { data: null; error: { code: string; message: string } }> {
   try {
     const data = await dbQuery(operation, operationType);
-    return { data, error: null };
+    return { data: data as T, error: null };
   } catch (error) {
     if (error instanceof Error) {
       try {

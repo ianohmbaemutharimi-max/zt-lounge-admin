@@ -4,7 +4,7 @@ import { z } from "zod";
 export const ServiceSchema = z.object({
   name: z.string().min(1, "Service name is required").max(100),
   description: z.string().min(1, "Description is required").max(2000),
-  price: z.decimal().min(0, "Price must be positive"),
+  price: z.coerce.number().nonnegative("Price must be positive"),
   duration_minutes: z.number().int().min(1, "Duration must be at least 1 minute"),
   category_id: z.string().uuid().optional(),
   is_active: z.boolean().default(true),
@@ -17,7 +17,7 @@ export const ServiceSchema = z.object({
   image_url: z.string().url().optional().or(z.literal("")),
   thumbnail_url: z.string().url().optional().or(z.literal("")),
   tags: z.array(z.string()).optional(),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
   // Content fields
   short_description: z.string().max(500).optional(),
   faqs: z.array(z.object({
@@ -49,8 +49,8 @@ export const ServiceSearchSchema = z.object({
     is_featured: z.boolean().optional(),
     category_id: z.string().uuid().optional(),
     price_range: z.object({
-      min: z.decimal().optional(),
-      max: z.decimal().optional(),
+      min: z.string().optional(),
+      max: z.string().optional(),
     }).optional(),
     duration_range: z.object({
       min: z.number().int().min(1).optional(),

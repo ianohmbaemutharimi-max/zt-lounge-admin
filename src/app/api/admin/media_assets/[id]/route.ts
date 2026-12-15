@@ -11,7 +11,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { withSuperAdminAuth } from "@/lib/auth/server";
+import { withAuthGuard } from "@/lib/auth/server";
 import { Repository } from "@/lib/repository";
 import { validateRecordId, validationError, notFoundError } from "@/lib/validation/admin";
 import { MEDIA_REFERENCE_TABLES } from "@/lib/media/reference-tables";
@@ -23,8 +23,7 @@ export const dynamic = "force-dynamic";
  * Update media asset metadata (title, alt_text, description)
  * Requires super_admin role
  */
-export const PATCH = withSuperAdminAuth(
-  async (req: NextRequest, ctx: { params: Promise<{ id: string }> }, auth) => {
+export const PATCH = withAuthGuard("media_assets", "update", async (req: NextRequest, ctx: { params: Promise<{ id: string }> }, auth) => {
     try {
       const { id } = await ctx.params;
 
@@ -66,8 +65,7 @@ export const PATCH = withSuperAdminAuth(
  * - Returns 409 Conflict with usage details if referenced
  * - Only deletes database record (storage cleanup deferred)
  */
-export const DELETE = withSuperAdminAuth(
-  async (req: NextRequest, ctx: { params: Promise<{ id: string }> }, auth) => {
+export const DELETE = withAuthGuard("media_assets", "delete", async (req: NextRequest, ctx: { params: Promise<{ id: string }> }, auth) => {
     try {
       const { id } = await ctx.params;
 

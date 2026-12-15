@@ -50,6 +50,9 @@ const itemSchema = z.object({
   // an old service never silently rewrites its type. Mirrors migration
   // 20261020_add_type_to_services.sql (services_type_check).
   type: z.enum(["service", "experience", "feature", "packages", "informational"]).optional(),
+  // Nav card relationships — required for navigation card type
+  service_id: z.string().uuid().optional(),
+  service_category_id: z.string().uuid().optional(),
 });
 
 type ItemForm = z.infer<typeof itemSchema>;
@@ -358,6 +361,10 @@ const saveItem = useMutation({
       }
       delete payload.card_type;
       delete payload.type;
+      // Nav card relationships — persist service_id and service_category_id
+      // when creating/editing navigation cards. These are NOT NULL in the DB.
+      if (v.service_id) payload.service_id = v.service_id;
+      if (v.service_category_id) payload.service_category_id = v.service_category_id;
       // Price & Duration are bookable (Package) fields. Navigation/Information
       // cards hide those inputs (showPrice=false), so never stringify an unset
       // price into the literal "undefined" and never send either field for them:
@@ -430,9 +437,14 @@ const saveItem = useMutation({
     // surface so the persisted card_type matches what the user intended. Editing an
     // existing service preserves its stored card_type (never retagged).
     const surfaceCardType = isServices ? SURFACE_DEFAULT_CARD_TYPE[serviceSurface] : undefined;
-    itemForm.reset(row
-            ? { name: row.name, description: row.description ?? "", category_id: String(row.category_id ?? ""), image_url: row.image_url ?? "", media_id: row.media_id ?? null, display_order: row.display_order ?? 0, ...(isServices ? { card_type: SERVICE_CARD_TYPE_ID_TO_CARD_TYPE[row.service_card_type_id ?? ""] ?? undefined } : {}) }
-      : { name: "", description: "", category_id: "", image_url: "", media_id: null, display_order: 0, ...(isServices ? { card_type: surfaceCardType, type: "service" } : {}) });
+    const serviceCardType = isServices ? SERVICE_CARD_TYPE_ID_TO_CARD_TYPE[row.service_card_type_id ?? ""] : undefined;
+const serviceCardDetails = isServices
+      ? { card_type: serviceCardType, service_id: row.service_id, service_category_id: row.service_category_id }
+      : { name: "", description: "", category_id: "", image_url: "", media_id: null, display_order: 0, service_id: undefined, service_category_id: undefined };
+const payload = row
+      ? { name: row.name, description: row.description ?? "", category_id: String(row.category_id ?? ""), image_url: row.image_url ?? "", media_id: row.media_id ?? null, display_order: row.display_order ?? 0, ...serviceCardDetails }
+      : { name: "", description: "", category_id: "", image_url: "", media_id: null, display_order: 0, service_id: undefined, service_category_id: undefined };
+itemForm.reset(payload);
     setSelectedMedia(null);
     setItemOpen(true);
   }

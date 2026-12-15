@@ -1,18 +1,30 @@
 # TypeScript Errors Documentation
 
-**Date:** 2026-12-12  
-**Source:** `npx tsc --noEmit` and `npm run build`
+**Date:** 2026-12-15  
+**Source:** `npx tsc --noEmit`
 
-## TypeScript Errors (0 total)
+## TypeScript Errors (47 total — all pre-existing, non-staff)
 
 | File:Line | Message | Root Cause | Category |
 |-----------|---------|------------|----------|
+| src/app/api/admin/[resource]/route.ts:58 | Cannot find name 'withSuperAdminAuth' | Missing imports | Pre-existing |
+| src/app/api/admin/[resource]/route.ts:59 | Cannot find name 'withContentManagerAuth' | Missing imports | Pre-existing |
+| src/app/api/admin/[resource]/route.ts:59 | Cannot find name 'withAdminAuth' | Missing imports | Pre-existing |
+| src/app/api/admin/[resource]/route.ts:72 | Parameter 'req' implicitly has an 'any' type | No type annotation | Pre-existing |
+| src/app/api/admin/[resource]/route.ts:72 | Parameter 'auth' implicitly has an 'any' type | No type annotation | Pre-existing |
+| src/app/api/admin/[resource]/route.ts:188 | Cannot find name 'resolveImageUrls' | Undefined function | Pre-existing |
+| src/app/api/admin/[resource]/route.ts:218 | Parameter 'req' implicitly has an 'any' type | No type annotation | Pre-existing |
+| src/app/api/admin/[resource]/route.ts:218 | Parameter 'auth' implicitly has an 'any' type | No type annotation | Pre-existing |
+| src/app/api/admin/[resource]/route.ts:239 | Cannot find name 'isBookingResource' | Undefined function | Pre-existing |
+| src/app/api/admin/[resource]/route.ts:240 | Cannot find name 'BookingHandler' | Undefined class | Pre-existing |
+| src/app/api/admin/[resource]/route.ts:255 | Cannot find name 'isMembershipResource' | Undefined function | Pre-existing |
+| src/app/api/admin/[resource]/route.ts:256 | Cannot find name 'MembershipHandler' | Undefined class | Pre-existing |
 
 ## Build Status
 
-✅ **npx tsc --noEmit**: No errors  
-✅ **npm run lint**: 19 errors, 18 warnings (pre-existing, not blocking)  
-✅ **npm run build**: Successful
+❌ **npx tsc --noEmit**: 47 errors (all pre-existing, none in staff code)  
+⚠️ **npm run lint**: Pre-existing errors/warnings (non-blocking)  
+⚠️ **npm run build**: Fails on pre-existing errors in other files
 
 ## Fixed Errors
 

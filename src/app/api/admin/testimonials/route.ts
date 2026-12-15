@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withAdminAuth } from "@/lib/auth/server";
+import { withAuthGuard } from "@/lib/auth/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { Repository } from "@/lib/repository";
 import {
@@ -52,7 +52,7 @@ function parseOrderBy(req: NextRequest) {
   return { column, ascending: direction.toLowerCase() === "asc" };
 }
 
-export const GET = withAdminAuth(async (req, _ctx, auth) => {
+export const GET = withAuthGuard("testimonials", "read", async (req, _ctx, auth) => {
   try {
     if (!ADMIN_RESOURCES.has(RESOURCE)) {
       return NextResponse.json(
@@ -93,7 +93,7 @@ export const GET = withAdminAuth(async (req, _ctx, auth) => {
   }
 });
 
-export const POST = withAdminAuth(async (req, _ctx, auth) => {
+export const POST = withAuthGuard("testimonials", "create", async (req, _ctx, auth) => {
   try {
     if (!ADMIN_RESOURCES.has(RESOURCE)) {
       return NextResponse.json({ error: "Resource not configured" }, { status: 403 });

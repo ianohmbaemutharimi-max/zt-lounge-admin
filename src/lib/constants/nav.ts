@@ -92,6 +92,7 @@ export const NAV_ENTRIES: NavEntry[] = [
     children: CONTACT_INBOX_CHILDREN,
   },
   { label: "Team", href: "/dashboard/team", icon: Users, allowedRoles: ["super_admin", "admin", "content_manager"] },
+  { label: "Staff", href: "/dashboard/staff", icon: Settings, allowedRoles: ["super_admin"] },
   { label: "Settings", href: "/dashboard/settings", icon: Settings, allowedRoles: ["super_admin", "admin", "content_manager"] },
 ];
 

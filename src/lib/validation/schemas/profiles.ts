@@ -3,9 +3,7 @@ import { z } from "zod";
 // Basic profile schema without locked fields
 export const ProfileSchema = z.object({
   full_name: z.string().min(1, "Full name is required").max(100),
-  email: z.string().email("Valid email is required"),
   phone: z.string().optional(),
-  bio: z.string().optional(),
   avatar_url: z.string().url().optional().or(z.literal("")),
   is_active: z.boolean().default(true),
 });

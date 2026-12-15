@@ -18,6 +18,7 @@ import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseServerReadOnly } from "@/lib/supabase/server";
+import { isAllowed, Role, Action } from "@/lib/validation/roles";
 
 /** Admin role names that are allowed to access the dashboard. */
 export const ADMIN_ROLES = ["super_admin", "admin"] as const;
@@ -452,6 +453,63 @@ export function withSuperAdminAuth<T extends Record<string, any>>(
       // Log full error server-side for diagnostics; return sanitized message to client
       if (e instanceof Error) {
         console.error("[super-admin-handler] Handler error:", e.message);
+      }
+      return NextResponse.json(
+        { error: "Internal server error" },
+        { status: 500 }
+      );
+    }
+  };
+}
+
+/**
+ * Unified authorization wrapper: resource × action → allowed roles.
+ * Replaces withAdminAuth, withSuperAdminAuth, withContentAccess,
+ * withContentManagerAuth with a single permission-matrix-driven guard.
+ *
+ * @param resource - The resource key (must exist in PERMISSION_MATRIX)
+ * @param action - The action being performed (create/read/update/delete)
+ * @param handler - The route handler
+ *
+ * @example
+ * export const GET = withAuthGuard("services", "read", async (req, { params }, auth) => {
+ *   const data = await auth.session.supabase.from("services").select("*");
+ *   return NextResponse.json(data);
+ * });
+ */
+export function withAuthGuard<T extends Record<string, any>>(
+  resource: string,
+  action: Action,
+  handler: (
+    req: NextRequest,
+    context: T,
+    auth: SessionContext
+  ) => Promise<NextResponse> | NextResponse
+) {
+  return async (req: NextRequest, context: T): Promise<NextResponse> => {
+    const result = await getServerSession(req);
+
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: (result as { ok: false; error: string; status: 401 | 403 }).error },
+        { status: (result as { ok: false; error: string; status: 401 | 403 }).status }
+      );
+    }
+
+    const userRole = result.session.user.role as Role;
+
+    if (!isAllowed(resource, action, userRole)) {
+      return NextResponse.json(
+        { error: "Forbidden" },
+        { status: 403 }
+      );
+    }
+
+    try {
+      return await handler(req, context, result.session);
+    } catch (e) {
+      if (e instanceof Error) {
+        console.error("[auth-guard-handler] Handler error:", e.message);
       }
       return NextResponse.json(
         { error: "Internal server error" },

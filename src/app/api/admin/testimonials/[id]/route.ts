@@ -7,7 +7,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { withAdminAuth } from "@/lib/auth/server";
+import { withAuthGuard } from "@/lib/auth/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { Repository } from "@/lib/repository";
 import {
@@ -19,7 +19,7 @@ import {
 
 const RESOURCE = "testimonials";
 
-export const GET = withAdminAuth(async (req, { params }, auth) => {
+export const GET = withAuthGuard("testimonials", "read", async (req, { params }, auth) => {
   try {
     if (!ADMIN_RESOURCES.has(RESOURCE)) {
       return NextResponse.json({ error: "Resource not configured" }, { status: 403 });
@@ -44,7 +44,7 @@ export const GET = withAdminAuth(async (req, { params }, auth) => {
   }
 });
 
-export const PATCH = withAdminAuth(async (req, { params }, auth) => {
+export const PATCH = withAuthGuard("testimonials", "update", async (req, { params }, auth) => {
   try {
     if (!ADMIN_RESOURCES.has(RESOURCE)) {
       return NextResponse.json({ error: "Resource not configured" }, { status: 403 });
@@ -121,7 +121,7 @@ export const PATCH = withAdminAuth(async (req, { params }, auth) => {
   }
 });
 
-export const DELETE = withAdminAuth(async (req, { params }, auth) => {
+export const DELETE = withAuthGuard("testimonials", "delete", async (req, { params }, auth) => {
   try {
     if (!ADMIN_RESOURCES.has(RESOURCE)) {
       return NextResponse.json({ error: "Resource not configured" }, { status: 403 });

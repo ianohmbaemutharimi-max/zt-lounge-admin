@@ -14,14 +14,27 @@ import { PageLayout } from "@/components/page-layout";
 const pageSchema = z.object({
   name: z.string().min(1, "Page name is required"),
   slug: z.string().min(1, "Slug is required"),
+  nav_label: z.string().optional(),
   description: z.string().optional(),
   is_active: z.boolean().default(true),
-  display_order: z.coerce.number().int().min(0).default(0)
+  service_cards_enabled: z.boolean().default(true),
+  service_packages_enabled: z.boolean().default(true),
+  display_order: z.coerce.number().int().min(0).default(0),
 });
 
 type PageForm = z.infer<typeof pageSchema>;
 type PageFormInput = z.input<typeof pageSchema>;
 type PageFormOutput = z.output<typeof pageSchema>;
+
+// DB write-safe payload: only fields that exist in website_pages table
+const toDbPayload = (v: PageFormInput): Record<string, any> => ({
+  name: v.name,
+  slug: v.slug,
+  ...(v.nav_label !== undefined && v.nav_label !== "" ? { nav_label: v.nav_label } : {}),
+  is_active: v.is_active,
+  service_cards_enabled: v.service_cards_enabled,
+  service_packages_enabled: v.service_packages_enabled,
+});
 
 export function PageManagement() {
   const qc = useQueryClient();
@@ -35,16 +48,11 @@ export function PageManagement() {
 
   const savePage = useMutation({
     mutationFn: (values: PageFormInput) => {
+      const payload = toDbPayload(values);
       if (editing) {
-        const updateData: Partial<PageFormOutput> = {
-          name: values.name,
-          description: values.description,
-          is_active: values.is_active,
-          display_order: Number(values.display_order) || 0
-        };
-        return api.update("website-pages", editing.id, updateData);
+        return api.update("website-pages", editing.id, payload);
       } else {
-        return api.create("website-pages", values);
+        return api.create("website-pages", payload);
       }
     },
     onSuccess: () => {
@@ -59,9 +67,12 @@ export function PageManagement() {
     defaultValues: {
       name: "",
       slug: "",
+      nav_label: "",
       description: "",
       is_active: true,
-      display_order: 0
+      service_cards_enabled: true,
+      service_packages_enabled: true,
+      display_order: 0,
     }
   });
 
@@ -70,9 +81,10 @@ export function PageManagement() {
     pageForm.reset(page ?? {
       name: "",
       slug: "",
-      description: "",
+      nav_label: "",
       is_active: true,
-      display_order: 0
+      service_cards_enabled: true,
+      service_packages_enabled: true,
     });
     setOpen(true);
   };

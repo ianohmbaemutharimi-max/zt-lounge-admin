@@ -76,8 +76,8 @@ export const RESOURCE_CONFIG: Record<string, {
   },
   "website-pages": {
     table: "website_pages",
-    searchFields: ["title", "page_key", "seo_title"],
-    defaultSort: { column: "page_key", ascending: true },
+    searchFields: ["name", "slug"],
+    defaultSort: { column: "name", ascending: true },
   },
   "business-settings": {
     table: "business_settings",

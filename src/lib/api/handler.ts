@@ -88,7 +88,7 @@ export function handleDatabaseError(error: any): ApiError {
  */
 export function stripLockedFields<T extends Record<string, any>>(
   data: T,
-  lockedFields: LockedField[] = LOCKED_FIELDS
+  lockedFields: readonly string[] = LOCKED_FIELDS
 ): T {
   const result = { ...data };
   
@@ -102,7 +102,7 @@ export function stripLockedFields<T extends Record<string, any>>(
 /**
  * Validate input against Zod schema and strip locked fields
  */
-export function validateAndSanitizeInput<T>(
+export function validateAndSanitizeInput<T extends Record<string, any>>(
   data: unknown,
   schema: z.ZodType<T>,
   resource: keyof typeof PERMISSIONS
@@ -113,7 +113,7 @@ export function validateAndSanitizeInput<T>(
   if (!validated.success) {
     throw createApiError(
       "INVALID_INPUT",
-      `Validation failed: ${validated.error.errors[0]?.message || "Invalid data"}`
+      `Validation failed: ${validated.error.issues[0]?.message || "Invalid data"}`
     );
   }
   
@@ -164,7 +164,7 @@ export function withAdminRoute<T extends Record<string, any>>({
   schema?: z.ZodType<any>;
   allowLockedFields?: boolean;
 }) {
-  return async (
+  return (
     handler: (
       req: NextRequest,
       context: T,
@@ -235,11 +235,11 @@ export function withAdminRoute<T extends Record<string, any>>({
 /**
  * Helper for creating GET handlers with proper typing
  */
-export function createGetHandler<T extends Record<string, any>>(
+export function createGetHandler(
   resource: keyof typeof PERMISSIONS,
   handler: (
     req: NextRequest,
-    context: T,
+    context: Record<string, any>,
     session: AuthenticatedSession
   ) => Promise<NextResponse>
 ) {
@@ -249,12 +249,12 @@ export function createGetHandler<T extends Record<string, any>>(
 /**
  * Helper for creating POST handlers with proper typing
  */
-export function createPostHandler<T extends Record<string, any>>(
+export function createPostHandler(
   resource: keyof typeof PERMISSIONS,
   schema: z.ZodType<any>,
   handler: (
     req: NextRequest,
-    context: T,
+    context: Record<string, any>,
     session: AuthenticatedSession,
     data: any
   ) => Promise<NextResponse>
@@ -265,12 +265,12 @@ export function createPostHandler<T extends Record<string, any>>(
 /**
  * Helper for creating PUT/PATCH handlers with proper typing
  */
-export function createUpdateHandler<T extends Record<string, any>>(
+export function createUpdateHandler(
   resource: keyof typeof PERMISSIONS,
   schema: z.ZodType<any>,
   handler: (
     req: NextRequest,
-    context: T,
+    context: Record<string, any>,
     session: AuthenticatedSession,
     data: any
   ) => Promise<NextResponse>
@@ -281,13 +281,19 @@ export function createUpdateHandler<T extends Record<string, any>>(
 /**
  * Helper for creating DELETE handlers with proper typing
  */
-export function createDeleteHandler<T extends Record<string, any>>(
+export function createDeleteHandler(
   resource: keyof typeof PERMISSIONS,
   handler: (
     req: NextRequest,
-    context: T,
+    context: Record<string, any>,
     session: AuthenticatedSession
   ) => Promise<NextResponse>
 ) {
   return withAdminRoute({ resource, action: "delete" })(handler);
 }
+
+/**
+ * Safe database operation wrapper
+ * Re-export from db.ts for convenience
+ */
+export { safeDbOperation } from "./db";

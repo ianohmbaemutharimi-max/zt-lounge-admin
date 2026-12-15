@@ -4,7 +4,7 @@ import { getServerSession } from "./server";
 import { 
   type Role, 
   hasPermission, 
-  type PERMISSIONS 
+  PERMISSIONS 
 } from "./roles";
 import type { SessionContext } from "./server";
 

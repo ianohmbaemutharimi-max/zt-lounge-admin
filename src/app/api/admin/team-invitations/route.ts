@@ -76,8 +76,7 @@ export const POST = withSuperAdminAuth(async (req, {}, auth) => {
     const result = await createInvitation(
       auth.supabase,
       normalizedEmail,
-      roleId,
-      auth.profile.id
+      roleId
     );
 
     // Log action

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withContentManagerAuth } from "@/lib/auth/server";
+import { withContentManagerAuth, withAdminAuth } from "@/lib/auth/server";
 import { Repository } from "@/lib/repository";
 import { BookingHandler } from "@/lib/booking-handler";
 import { validateResource, validationError, errorResultToResponse } from "@/lib/validation/admin";
@@ -19,7 +19,7 @@ export const revalidate = 0;
  * This endpoint handles the remaining transitions (completed, cancelled,
  * no_show) invoked by the Complete and Cancel buttons in the bookings table.
  */
-export const PATCH = withContentManagerAuth(
+export const PATCH = withAdminAuth(
   async (req: NextRequest, _ctx: any, auth: any) => {
     // Extract id from the URL path: /api/admin/bookings/<id>/status
     const url = new URL(req.url);

@@ -7,9 +7,10 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { withAdminAuth } from "@/lib/auth/server";
+import { withAuthGuard } from "@/lib/auth/server";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { Repository } from "@/lib/repository";
+import { resolveImageUrls } from "@/lib/media/resolver";
 import {
   ADMIN_RESOURCES,
   validateRecordId,
@@ -19,7 +20,7 @@ import {
 
 const RESOURCE = "gallery";
 
-export const GET = withAdminAuth(async (req, { params }, auth) => {
+export const GET = withAuthGuard("gallery", "read", async (req, { params }, auth) => {
   try {
     if (!ADMIN_RESOURCES.has(RESOURCE)) {
       return NextResponse.json({ error: "Resource not configured" }, { status: 403 });
@@ -38,13 +39,17 @@ export const GET = withAdminAuth(async (req, { params }, auth) => {
       return NextResponse.json({ error: "Gallery item not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ data: item }, { status: 200 });
+    // Resolve media URL for gallery items
+    const resolved = await resolveImageUrls(supabase, [item]);
+    const resolvedItem = resolved[0];
+
+    return NextResponse.json({ data: resolvedItem }, { status: 200 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
   }
 });
 
-export const PATCH = withAdminAuth(async (req, { params }, auth) => {
+export const PATCH = withAuthGuard("gallery", "update", async (req, { params }, auth) => {
   try {
     if (!ADMIN_RESOURCES.has(RESOURCE)) {
       return NextResponse.json({ error: "Resource not configured" }, { status: 403 });
@@ -114,7 +119,7 @@ export const PATCH = withAdminAuth(async (req, { params }, auth) => {
   }
 });
 
-export const DELETE = withAdminAuth(async (req, { params }, auth) => {
+export const DELETE = withAuthGuard("gallery", "delete", async (req, { params }, auth) => {
   try {
     if (!ADMIN_RESOURCES.has(RESOURCE)) {
       return NextResponse.json({ error: "Resource not configured" }, { status: 403 });

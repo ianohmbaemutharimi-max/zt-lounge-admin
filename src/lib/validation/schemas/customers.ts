@@ -24,7 +24,7 @@ export const CustomerSchema = z.object({
   member_since: z.string().datetime().optional(),
   last_booking_date: z.string().datetime().optional(),
   total_bookings: z.number().int().min(0).default(0),
-  total_spent: z.decimal().default("0"),
+  total_spent: z.coerce.number().nonnegative().default(0),
   avatar_url: z.string().url().optional().or(z.literal("")),
   preferences: z.object({
     communication: z.enum(["email", "sms", "none"]).optional(),

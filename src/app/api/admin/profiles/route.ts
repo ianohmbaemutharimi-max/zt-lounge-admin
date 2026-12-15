@@ -9,7 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createGetHandler, createPostHandler } from "@/lib/api/handler";
+import { createGetHandler, createPostHandler, safeDbOperation } from "@/lib/api/handler";
 import { dbSelect, dbInsert } from "@/lib/api/db";
 import { ProfileCreateSchema } from "@/lib/validation/schemas/profiles";
 import { createAdminSupabaseClient } from "@/lib/api/db";
@@ -133,19 +133,18 @@ export const POST = createPostHandler("profiles", ProfileCreateSchema, async (re
       );
     }
 
-    const { data: createdProfile, error } = await dbInsert(() =>
-      adminClient
-        .from("profiles")
-        .insert({
-          id: user_id, // use auth user id as profile id (matches auth.uid())
-          user_id,
-          full_name: full_name ?? null,
-          role_id,
-          is_active: is_active ?? true,
-        })
-        .select()
-        .single()
-    );
+    const insertResult = await adminClient
+      .from("profiles")
+      .insert({
+        user_id,
+        full_name: full_name ?? null,
+        role_id,
+        is_active: is_active ?? true,
+      } as any)
+      .select()
+      .single();
+
+    const { data: createdProfile, error } = await safeDbOperation(() => Promise.resolve(insertResult.data), "insert");
 
     if (error) {
       console.error("[Profiles API] POST error:", error);

@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withAdminAuth, withContentManagerAuth, withSuperAdminAuth } from "@/lib/auth/server";
-import { MembershipHandler, isMembershipResource } from "@/lib/membership-handler";
+import { withAuthGuard } from "@/lib/auth/server";
+import { getSupabaseServer } from "@/lib/supabase/server";
 import { Repository } from "@/lib/repository";
-import { BookingHandler, isBookingResource } from "@/lib/booking-handler";
-import { resolveImageUrls } from "@/lib/media/resolver";
 import {
   validateResource,
   validateOrderBy,
